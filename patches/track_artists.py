@@ -1,4 +1,4 @@
-"""Track-level artist credits for filenames (no network calls)."""
+"""Track-level artist credits for filenames and tags (no network calls)."""
 import re
 import unicodedata
 
@@ -47,7 +47,7 @@ def _credit_rows(track):
                           if _role(parts[i]) in _NONARTIST_ROLES), artist_at)
             yield _name(", ".join(parts[:start])), _roles(parts[start:])
 
-def filename_track_artists(track, fallback=""):
+def track_artist_names(track, fallback="") -> list[str]:
     """Main and featured artists only; never infer artists from the album."""
     if not isinstance(track, dict):
         track = {}
@@ -71,7 +71,18 @@ def filename_track_artists(track, fallback=""):
         names = ([primary] if primary else []) + featured
     result, seen = [], set()
     for value in names:
-        value = _name(value.replace("/", "").replace("\\", ""))
+        value = _name(value)
+        if value and _key(value) not in seen:
+            result.append(value)
+            seen.add(_key(value))
+    return result
+
+
+def filename_track_artists(track, fallback=""):
+    """Use the same artist credits, removing filesystem separators only here."""
+    result, seen = [], set()
+    for name in track_artist_names(track, fallback):
+        value = _name(name.replace("/", "").replace("\\", ""))
         if value and _key(value) not in seen:
             result.append(value)
             seen.add(_key(value))

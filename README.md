@@ -2,6 +2,10 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 7
+
+- FLAC ARTIST values use the same structured track credits as filenames, with individual Vorbis comments per performer. Preserve artist spelling in metadata and keep ALBUMARTIST independent. No automatic changes to existing files or other container formats.
+
 ## Custom revision 6
 
 - Separate Redownload button beside Start Download; explicit confirmation, no persisted overwrite flag, disabled during active downloads.

@@ -190,3 +190,56 @@ class CustomR6LyricsTests(unittest.TestCase):
             self.assertTrue(write_lyrics_metadata(str(path), body))
             self.assertEqual(FLAC(path)["LYRICS"], [body])
             self.assertEqual(list(Path(root).iterdir()), [path])
+
+
+class CustomR7ArtistTagTests(unittest.TestCase):
+    def write_fixture(self, root, track, *, istrack=True, tag_options=None, preexisting=False):
+        from mutagen.flac import FLAC, Picture
+        from qobuz_dl.metadata import tag_flac
+        path, target = Path(root, "input.flac"), Path(root, "output.flac")
+        info = b"\x10\x00\x10\x00" + b"\x00"*6 + ((44100 << 44) | (1 << 41) | (15 << 36)).to_bytes(8,"big") + b"\x00"*16
+        path.write_bytes(b"fLaC\x80\x00\x00\x22" + info)
+        if preexisting:
+            audio = FLAC(path)
+            audio["ARTIST"] = ["Old Artist"]
+            audio["LYRICS"] = ["Synthetic test lyrics"]
+            pic = Picture()
+            pic.type, pic.mime, pic.data = 3, "image/jpeg", b"\xff\xd8\xff\xd9"
+            audio.add_picture(pic)
+            audio.save()
+        album = track.get("album", {})
+        tag_flac(str(path), root, str(target), track, album, istrack=istrack, tag_options=tag_options)
+        self.assertFalse(path.exists())
+        return FLAC(target)
+
+    def test_two_independent_vorbis_comments_and_album_artist(self):
+        track = {"title":"Synthetic Track", "performer":{"name":"Artist A"}, "performers":"Artist A, MainArtist - Artist B, MainArtist", "album":{"title":"Synthetic Album","artist":{"name":"Artist A & Artist B"}}}
+        with tempfile.TemporaryDirectory() as root:
+            audio = self.write_fixture(root, track, preexisting=True)
+            self.assertEqual(audio["ARTIST"], ["Artist A", "Artist B"])
+            self.assertEqual([v for k,v in audio.tags if k.upper()=="ARTIST"], ["Artist A", "Artist B"])
+            self.assertEqual(audio["ALBUMARTIST"], ["Artist A & Artist B"])
+            self.assertEqual(audio["LYRICS"], ["Synthetic test lyrics"])
+            self.assertEqual(audio.pictures[0].data, b"\xff\xd8\xff\xd9")
+
+    def test_comma_in_name_and_slashes_not_split_or_removed(self):
+        from qobuz_dl.track_artists import track_artist_names
+        track = {"title":"Synthetic", "performer":{"name":"AC/DC"}, "performers":"AC/DC, MainArtist - ac/dc, MainArtist - Name, With Comma, FeaturedArtist - Producer, Producer"}
+        self.assertEqual(track_artist_names(track), ["AC/DC","Name, With Comma"])
+        self.assertEqual(artists(track), "ACDC, Name, With Comma")
+        with tempfile.TemporaryDirectory() as root:
+            audio = self.write_fixture(root, track, istrack=False)
+            self.assertEqual(audio["ARTIST"], ["AC/DC","Name, With Comma"])
+
+    def test_no_album_artist_fallback_or_various_artists(self):
+        track = {"title":"Synthetic","performer":{"name":"Various Artists"},"album":{"artist":{"name":"Unrelated Album Artist"}}}
+        with tempfile.TemporaryDirectory() as root:
+            audio = self.write_fixture(root, track)
+            self.assertEqual(audio["ARTIST"], ["Unknown Artist"])
+            self.assertEqual(audio["ALBUMARTIST"], ["Unrelated Album Artist"])
+
+    def test_disabled_track_artist_preserves_original(self):
+        track = {"title":"Synthetic","performer":{"name":"Artist A"},"performers":"Artist B, FeaturedArtist"}
+        with tempfile.TemporaryDirectory() as root:
+            audio = self.write_fixture(root, track, tag_options={"no_track_artist_tag":True}, preexisting=True)
+            self.assertEqual(audio["ARTIST"], ["Old Artist"])

@@ -25,7 +25,8 @@
     "qobuz_dl/gui/js/features/settings/downloadOptionsAutosave.js": "ab0074709653ad2b8ac99414cff8684da30b0af7",
     "qobuz_dl/gui/js/features/formatBuilder/formatTooltips.js": "be5b2c4b3f323dcaae24aa9ae83b6f93bbb2d8d6",
     "qobuz_dl/gui/js/features/settings/coverArtMutex.js": "e1d423d95d7e7736b27efbe0449177e1d62aaac0",
-    "qobuz_dl/gui/js/features/download/downloadProgress.js": "ea0ce1227e3a6245d26ba29d2c61f86a76f61526"
+    "qobuz_dl/gui/js/features/download/downloadProgress.js": "ea0ce1227e3a6245d26ba29d2c61f86a76f61526",
+    "qobuz_dl/metadata.py": "d491ddca78b4ddbd4463c11cf02a7a83543306d8"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -204,6 +205,10 @@
       [
         "__version__ = \"1.4.1+custom.5\"",
         "__version__ = \"1.4.1+custom.6\""
+      ],
+      [
+        "__version__ = \"1.4.1+custom.6\"",
+        "__version__ = \"1.4.1+custom.7\""
       ]
     ],
     "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
@@ -243,6 +248,10 @@
       [
         "\"CFBundleVersion\": \"1.4.105\",",
         "\"CFBundleVersion\": \"1.4.106\""
+      ],
+      [
+        "\"CFBundleVersion\": \"1.4.106\",",
+        "\"CFBundleVersion\": \"1.4.107\","
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -401,6 +410,16 @@
       [
         "      window.isDownloading = isDownloading;",
         "      window.isDownloading = isDownloading;\n      const redoBtn = document.getElementById(\"dl-redownload-btn\");\n      if (redoBtn) redoBtn.disabled = !!isDownloading;"
+      ]
+    ],
+    "qobuz_dl/metadata.py": [
+      [
+        "from qobuz_dl.utils import flac_fix_md5s, get_album_artist",
+        "from qobuz_dl.utils import flac_fix_md5s, get_album_artist\nfrom qobuz_dl.track_artists import track_artist_names"
+      ],
+      [
+        "        artist_ = qobuz_item.get(\"performer\", {}).get(\"name\")\n        audio[\"ARTIST\"] = artist_ or qobuz_album.get(\"artist\", {}).get(\"name\", \"\")",
+        "        # Multiple Vorbis comments, not a delimiter-joined string.\n        audio[\"ARTIST\"] = track_artist_names(qobuz_item) or [\"Unknown Artist\"]"
       ]
     ]
   },
