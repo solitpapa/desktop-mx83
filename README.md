@@ -1,1 +1,17 @@
-# desktop-mx83
+# Desktop customization
+
+This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
+
+## Custom revision 3
+
+- Track-level main/featured artist credits in filename placeholders; no album-artist inference, no additional metadata requests. Existing tags and audio are not modified by the naming patch.
+- Atomic local config writes, POSIX file permission protection and filtering of credential fields from the GUI settings API.
+- Loopback/same-origin checks and no-cache API responses. This is not a defense against local malware; credentials remain on disk.
+- External issue submission and upstream update installation disabled; install new builds manually.
+- macOS ARM64 GitHub-hosted CI, pinned action commits, two independent test invocations, dependency audit gate, native ZIP and round-trip integrity verification.
+
+Existing files named with earlier rules may not match the new names. No migration or destructive rename is performed. Credit completeness depends on metadata delivered by the provider. The project makes no guarantee about service account restrictions.
+
+## Build
+
+See the workflow. No external pull-request workflows, releases, or secrets are required. The dependency versions resolved for each build are recorded; a validated lockfile should be adopted after the first successful build. Public repository and Actions artifacts are publicly readable; never upload personal configuration, logs or downloaded audio.

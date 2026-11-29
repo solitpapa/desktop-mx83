@@ -1,0 +1,135 @@
+{
+  "upstream": "peykc/qobuz-dl-gui",
+  "revision": "032c566ed61d2bb353a8d9bc7af24292f9dc0022",
+  "hashes": {
+    "qobuz_dl/routes/auth_routes.py": "de5d7b3aeee773c60cde5f8084f52a9400634cd8",
+    "qobuz_dl/routes/config_routes.py": "0f936573a4f65dfc7772d7e87b45c87187e46475",
+    "qobuz_dl/gui_preferences.py": "c78686880b9b4db76753d5d1724c88ea2fca7650",
+    "qobuz_dl/gui_app.py": "fd748960a73087b70a62e64453bfec2b1a367fcd",
+    "qobuz_dl/downloader.py": "7463b6bc64e1b42d3b4f0226364baae14d28d384",
+    "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": "7df1da4b0601572d0060c614a0196de8c1f57862",
+    "qobuz_dl/version.py": "6f364e003b0a017e2a9a2fcd1752265b5b9bca57",
+    "qobuz_dl/cli.py": "a7713b514b31ec768c79bf694101ef55b8d9c027",
+    "qobuz_dl/routes/update_routes.py": "a6ed0ece94078ce08d629741ec2b9a1857623700",
+    "tests/test_gui_api_contract.py": "238b81e62e4a22442ecf363c2a2d35b8a917a530",
+    "qobuz_dl_gui.spec": "a6cccc67695806c479a0f399892a0271b8ac77f2"
+  },
+  "edits": {
+    "qobuz_dl/downloader.py": [
+      [
+        "from qobuz_dl.utils import get_album_artist\n",
+        "from qobuz_dl.utils import get_album_artist\nfrom qobuz_dl.track_artists import filename_track_artists\n"
+      ],
+      [
+        "    def _get_filename_attr(artist, track_metadata, track_title):\n",
+        "    def _get_filename_attr(artist, track_metadata, track_title):\n        artist = filename_track_artists(track_metadata, artist) or \"Unknown Artist\"\n"
+      ]
+    ],
+    "qobuz_dl/routes/auth_routes.py": [
+      [
+        "from qobuz_dl.config_defaults import apply_common_defaults",
+        "from qobuz_dl.config_defaults import apply_common_defaults\nfrom qobuz_dl.private_config import write_private_config"
+      ],
+      [
+        "    os.makedirs(os.path.dirname(path), exist_ok=True)\n    with open(path, \"w\") as f:\n        cfg.write(f)",
+        "    write_private_config(path, cfg)"
+      ]
+    ],
+    "qobuz_dl/routes/config_routes.py": [
+      [
+        "from flask import jsonify, request",
+        "from flask import jsonify, request\nfrom qobuz_dl.private_config import SENSITIVE_CONFIG_KEYS, write_private_config"
+      ],
+      [
+        "if k != \"genius_token\"",
+        "if k not in SENSITIVE_CONFIG_KEYS"
+      ],
+      [
+        "        data.pop(\"genius_token\", None)",
+        "        for key in list(data):\n            if key.lower() in SENSITIVE_CONFIG_KEYS:\n                data.pop(key, None)"
+      ],
+      [
+        "            with open(config_file_value, \"w\") as f:\n                cfg.write(f)",
+        "            write_private_config(config_file_value, cfg)"
+      ]
+    ],
+    "qobuz_dl/gui_app.py": [
+      [
+        "from flask import Flask, Response, send_from_directory",
+        "from flask import Flask, Response, send_from_directory\nfrom qobuz_dl.private_config import install_local_api_guard, protect_existing_config"
+      ],
+      [
+        "app = Flask(__name__, static_folder=GUI_DIR)",
+        "app = Flask(__name__, static_folder=GUI_DIR)\ninstall_local_api_guard(app)"
+      ],
+      [
+        "    logging.info(\"Qobuz-DL GUI starting…\")",
+        "    logging.info(\"Qobuz-DL GUI starting…\")\n    protect_existing_config(CONFIG_FILE)"
+      ]
+    ],
+    "qobuz_dl/gui_preferences.py": [
+      [
+        "from typing import Callable, Union",
+        "from typing import Callable, Union\nfrom qobuz_dl.private_config import write_private_config"
+      ],
+      [
+        "        with open(cf, \"w\", encoding=\"utf-8\") as fh:\n            cfg.write(fh)",
+        "        write_private_config(cf, cfg)"
+      ]
+    ],
+    "qobuz_dl/cli.py": [
+      [
+        "import configparser",
+        "import configparser\nfrom getpass import getpass\nfrom qobuz_dl.private_config import write_private_config"
+      ],
+      [
+        "password = input(\"Enter your password\\n- \")",
+        "password = getpass(\"Enter your password\\n- \")"
+      ],
+      [
+        "    with open(config_file, \"w\") as configfile:\n        config.write(configfile)",
+        "    write_private_config(config_file, config)"
+      ]
+    ],
+    "qobuz_dl/version.py": [
+      [
+        "__version__ = \"1.4.1\"",
+        "__version__ = \"1.4.1+custom.3\""
+      ],
+      [
+        "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
+        "GITHUB_RELEASE_REPO = \"\"  # Local builds are updated manually."
+      ]
+    ],
+    "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
+      [
+        "    const FEEDBACK_ENDPOINT = \"https://feedback.pkcollection.net\";",
+        "    const FEEDBACK_ENDPOINT = \"\";\n    const fetch = async () => { throw new Error(\"External feedback disabled in custom build\"); };"
+      ],
+      [
+        "    const reportBtn = document.getElementById(\"report-issue-btn\");",
+        "    const reportBtn = document.getElementById(\"report-issue-btn\");\n    if (reportBtn) { reportBtn.hidden = true; reportBtn.disabled = true; reportBtn.style.display = \"none\"; }"
+      ]
+    ],
+    "qobuz_dl/routes/update_routes.py": [],
+    "tests/test_gui_api_contract.py": [
+      [
+        "        with patch(\n            \"qobuz_dl.updater.check_for_update\",\n            return_value={\"ok\": True, \"update_available\": False},\n        ) as mock_check:\n            res = self.client.get(\"/api/update/check?force=1\")\n\n        self.assertEqual(res.status_code, 200)\n        self.assertEqual(res.get_json(), {\"ok\": True, \"update_available\": False})\n        mock_check.assert_called_once_with(self.config_dir, force=True)",
+        "        with patch(\"qobuz_dl.updater.check_for_update\") as mock_check:\n            res = self.client.get(\"/api/update/check?force=1\")\n        self.assertEqual(res.status_code, 200)\n        self.assertTrue(res.get_json()[\"ok\"])\n        self.assertFalse(res.get_json()[\"update_available\"])\n        self.assertTrue(res.get_json()[\"skipped\"])\n        mock_check.assert_not_called()\n        self.assertEqual(self.client.post(\"/api/update/install\", json={}).status_code, 403)"
+      ]
+    ],
+    "qobuz_dl_gui.spec": [
+      [
+        "\"CFBundleShortVersionString\": APP_VERSION,",
+        "\"CFBundleShortVersionString\": \"1.4.1\","
+      ],
+      [
+        "\"CFBundleVersion\": APP_VERSION,",
+        "\"CFBundleVersion\": \"1.4.103\","
+      ]
+    ]
+  },
+  "full_replacements": {
+    "qobuz_dl/routes/update_routes.py": "\"\"\"Custom build: no external update requests or automatic installer.\"\"\"\nfrom flask import jsonify\nfrom qobuz_dl.version import __version__\n\ndef register_update_routes(app, *, config_path):\n    @app.route(\"/api/update/check\")\n    def api_update_check():\n        return jsonify(ok=True, skipped=True, reason=\"repo_not_configured\", current_version=__version__, update_available=False)\n\n    @app.route(\"/api/update/install\", methods=[\"POST\"])\n    def api_update_install():\n        return jsonify(ok=False, error=\"Custom build: manual updates only\"), 403\n"
+  }
+}

@@ -1,0 +1,26 @@
+# Local secrets and runtime state — never commit these.
+.env
+.env.*
+*.ini
+*.db
+*.sqlite*
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+credentials*
+config.local.*
+download_queue.json
+gui_feedback_history.json
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+upstream/
+build/
+dist/
+*.app/
+*.zip
+.DS_Store
