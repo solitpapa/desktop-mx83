@@ -17,7 +17,9 @@
     "tests/test_path_security.py": "a52abb5dc666348956603c306b32e010cda34a05",
     "tests/test_qobuz_segments.py": "a0052059185679a16d793f33dfa40ad0472a7655",
     "qobuz_dl/gui/index.html": "1ff1ca55007f9097de1aabc1a4a617576a38d0e0",
-    "qobuz_dl/db.py": "661888b41438cefc41a6ada9636d75958b2a649e"
+    "qobuz_dl/db.py": "661888b41438cefc41a6ada9636d75958b2a649e",
+    "qobuz_dl/core.py": "3ea1e5449c7448f7f8e2c37a3f9f035b92b391c0",
+    "qobuz_dl/routes/download_routes.py": "5c8b1bde5cab08e458f9525162eb6d3963f3439f"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -56,6 +58,58 @@
       [
         "                            is_track,\n                            self.embed_art,\n                            tag_options=self.tag_options,\n",
         "                            is_track,\n                            embed_cover,\n                            tag_options=self.tag_options,\n"
+      ],
+      [
+        "        convert_to_alac: bool = False,\n    ):",
+        "        convert_to_alac: bool = False,\n        redownload: bool = False,\n    ):"
+      ],
+      [
+        "        self.convert_to_alac = bool(convert_to_alac)\n",
+        "        self.convert_to_alac = bool(convert_to_alac)\n        self.redownload = bool(redownload)\n"
+      ],
+      [
+        "        if os.path.isfile(final_file):\n            logger.info(f\"{OFF}{track_title} was already downloaded\")\n            self._emit_track_already_on_disk(",
+        "        if os.path.isfile(final_file) and not getattr(self, \"redownload\", False):\n            logger.info(f\"{OFF}{track_title} was already downloaded\")\n            self._emit_track_already_on_disk("
+      ],
+      [
+        "        if os.path.isfile(final_file):\n            logger.info(f\"{OFF}{track_title} was already downloaded\")\n            _emit_track_marker(",
+        "        if os.path.isfile(final_file) and not getattr(self, \"redownload\", False):\n            logger.info(f\"{OFF}{track_title} was already downloaded\")\n            _emit_track_marker("
+      ],
+      [
+        "        if os.path.isfile(missing_file):\n            logger.info(f\"{OFF}{track_title} placeholder already on disk\")\n            self._emit_track_already_on_disk(",
+        "        if os.path.isfile(missing_file) and not getattr(self, \"redownload\", False):\n            logger.info(f\"{OFF}{track_title} placeholder already on disk\")\n            self._emit_track_already_on_disk("
+      ],
+      [
+        "            else:\n                logger.info(f\"{OFF}{track_title} placeholder already on disk\")\n                _emit_track_marker(",
+        "            elif not getattr(self, \"redownload\", False):\n                logger.info(f\"{OFF}{track_title} placeholder already on disk\")\n                _emit_track_marker("
+      ],
+      [
+        "                getter = (\n                    lambda qual: lambda force_segments=False: track_dict_getter(",
+        "                if os.path.isfile(attempt_final) and not getattr(self, \"redownload\", False):\n                    _emit_track_marker(\n                        \"TRACK_RESULT\", track_metadata.get(\"track_number\", tmp_count),\n                        track_title, \"downloaded\", \"already-exists\",\n                        queue_url=self.source_queue_url, local_path=attempt_final,\n                        slot_track_id=str(track_metadata.get(\"id\") or \"\"),\n                    )\n                    return\n                getter = (\n                    lambda qual: lambda force_segments=False: track_dict_getter("
+      ],
+      [
+        "            tag_error = None\n            try:\n                tag_function(\n                    filename,\n                    tag_root,\n                    final_file,\n",
+        "            tag_error = None\n            staged_file = None\n            try:\n                if getattr(self, \"redownload\", False) and os.path.isfile(final_file):\n                    # Keep original until downloading and tagging have both succeeded.\n                    fd, staged_file = tempfile.mkstemp(prefix=\".retag-\", suffix=os.path.splitext(final_file)[1], dir=root_dir)\n                    os.close(fd)\n                tag_function(\n                    filename,\n                    tag_root,\n                    staged_file or final_file,\n"
+      ],
+      [
+        "                    tag_display_album=tag_display_album,\n                )\n            except Exception as e:\n                tag_error = str(e)\n",
+        "                    tag_display_album=tag_display_album,\n                )\n                if staged_file:\n                    if not os.path.isfile(staged_file) or not os.path.getsize(staged_file):\n                        raise OSError(\"Replacement file was not written\")\n                    os.replace(staged_file, final_file)\n            except Exception as e:\n                tag_error = str(e)\n"
+      ],
+      [
+        "                logger.error(f\"{RED}Error tagging the file: {e}\", exc_info=True)\n\n            if tag_error",
+        "                logger.error(f\"{RED}Error tagging the file: {e}\", exc_info=True)\n            finally:\n                if staged_file and os.path.isfile(staged_file):\n                    os.remove(staged_file)\n\n            if tag_error"
+      ],
+      [
+        "            if stream_track_id and os.path.isfile(missing_file):\n",
+        "            if (stream_track_id or getattr(self, \"redownload\", False)) and os.path.isfile(missing_file):\n"
+      ],
+      [
+        "            return base.strip() if base.strip() else None\n",
+        "            return base.strip() if base.strip() not in (\"\", \".\", \"..\") else None\n"
+      ],
+      [
+        "    fetch_url = url.replace(\"_600.\", \"_org.\") if og_quality else url\n    try:\n        tqdm_download(\n            fetch_url,\n            extra_file,\n            extra,\n            cancel_event=cancel_event,\n        )\n    except Exception as exc:\n        logger.debug(\"Skipping optional extra %s: %s\", extra, exc)\n",
+        "    fetch_url = url.replace(\"_600.\", \"_org.\") if og_quality else url\n    for candidate in dict.fromkeys((fetch_url, url)):\n        if cancel_event and cancel_event.is_set():\n            return\n        try:\n            tqdm_download(candidate, extra_file, extra, cancel_event=cancel_event)\n            if os.path.isfile(extra_file) and os.path.getsize(extra_file) > 0:\n                return\n        except Exception as exc:\n            logger.debug(\"Optional extra %s unavailable: %s\", extra, type(exc).__name__)\n        if os.path.isfile(extra_file):\n            os.remove(extra_file)\n"
       ]
     ],
     "qobuz_dl/routes/auth_routes.py": [
@@ -201,6 +255,42 @@
       [
         "            \"ALTER TABLE gui_download_history ADD COLUMN substitute_lyric_explicit INTEGER\"\n        )\n\n\ndef _backfill_gui_download_history_history_seq",
         "            \"ALTER TABLE gui_download_history ADD COLUMN substitute_lyric_explicit INTEGER\"\n        )\n    # MAX(history_seq) is evaluated for every history upsert.\n    conn.execute(\n        \"CREATE INDEX IF NOT EXISTS idx_gui_history_seq \"\n        \"ON gui_download_history(history_seq)\"\n    )\n\n\ndef _backfill_gui_download_history_history_seq"
+      ]
+    ],
+    "qobuz_dl/core.py": [
+      [
+        "class QobuzDL:",
+        "def playlist_folder_plan(directory, name, folder_format):\n    \"\"\"Legacy implicit playlist directory, or one explicit {playlist} component.\"\"\"\n    fmt = folder_format or \".\"\n    safe_name = sanitize_filename(name)\n    if safe_name in (\"\", \".\", \"..\"):\n        safe_name = \"Playlist\"\n    if \"{playlist}\" not in fmt:\n        return os.path.join(directory, safe_name), None\n    parts = fmt.split(\"/\")\n    if parts.count(\"{playlist}\") != 1 or fmt.count(\"{playlist}\") != 1:\n        raise ValueError(\"{playlist} must appear once as a separate folder component\")\n    at = parts.index(\"{playlist}\")\n    prefix, suffix = parts[:at], parts[at+1:]\n    if any(x in (\"\", \".\", \"..\") or \"{\" in x or \"}\" in x or \"\\\\\" in x for x in prefix):\n        raise ValueError(\"Only literal folder names may precede {playlist}\")\n    if any(x in (\"..\", \"\") or \"\\\\\" in x for x in suffix):\n        raise ValueError(\"Invalid playlist subfolder\")\n    clean_prefix = [sanitize_filename(x) for x in prefix]\n    if any(x in (\"\", \".\", \"..\") for x in clean_prefix):\n        raise ValueError(\"Invalid playlist folder prefix\")\n    return os.path.join(directory, *clean_prefix, safe_name), \"/\".join(suffix) or \".\"\n\n\nclass QobuzDL:"
+      ],
+      [
+        "    def download_from_id(self, item_id, album=True, alt_path=None):",
+        "    def download_from_id(self, item_id, album=True, alt_path=None, *, folder_format_override=None):"
+      ],
+      [
+        "                self.folder_format,\n                self.track_format,\n",
+        "                (folder_format_override if folder_format_override is not None\n                 else (self.folder_format or \".\").replace(\"{playlist}\", \".\")),\n                self.track_format,\n"
+      ],
+      [
+        "                convert_to_alac=bool(getattr(self, \"convert_to_alac\", False)),\n",
+        "                convert_to_alac=bool(getattr(self, \"convert_to_alac\", False)),\n                redownload=bool(getattr(self, \"redownload\", False)),\n"
+      ],
+      [
+        "            new_path = create_and_return_dir(\n                os.path.join(self.directory, sanitize_filename(content_name))\n            )\n",
+        "            if url_type == \"playlist\":\n                new_path, track_folder = playlist_folder_plan(\n                    self.directory, content_name, getattr(self, \"folder_format\", \".\")\n                )\n                new_path = create_and_return_dir(new_path)\n            else:\n                track_folder = None\n                new_path = create_and_return_dir(\n                    os.path.join(self.directory, sanitize_filename(content_name))\n                )\n"
+      ],
+      [
+        "                    new_path,\n                )\n                if self.cancel_event",
+        "                    new_path,\n                    **({\"folder_format_override\": track_folder} if track_folder is not None else {}),\n                )\n                if self.cancel_event"
+      ]
+    ],
+    "qobuz_dl/routes/download_routes.py": [
+      [
+        "        \"no_db\": data.get(\"no_db\", False),",
+        "        \"no_db\": True,  # GUI always checks the actual destination, not global history."
+      ],
+      [
+        "                tmp = build_qobuz_from_config(cfg, overrides)\n                with client_lock:",
+        "                tmp = build_qobuz_from_config(cfg, overrides)\n                tmp.redownload = data.get(\"redownload_confirmed\") is True\n                with client_lock:"
       ]
     ]
   },
