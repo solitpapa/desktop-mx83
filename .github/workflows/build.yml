@@ -47,6 +47,8 @@ jobs:
           python -m venv "$RUNNER_TEMP/build-venv"
           echo "$RUNNER_TEMP/build-venv/bin" >> "$GITHUB_PATH"
           source "$RUNNER_TEMP/build-venv/bin/activate"
+          python -m pip install --upgrade "pip==26.3"
+          python -m pip --version
           python -m pip install -r upstream/requirements.txt -r upstream/requirements-build.txt pip-audit
           python -m pip check
           mkdir -p output
