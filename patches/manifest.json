@@ -24,7 +24,8 @@
     "qobuz_dl/gui/js/features/settings/settingsForm.js": "2250a9c1eb73290069655e8e145cc2b0be4c11db",
     "qobuz_dl/gui/js/features/settings/downloadOptionsAutosave.js": "ab0074709653ad2b8ac99414cff8684da30b0af7",
     "qobuz_dl/gui/js/features/formatBuilder/formatTooltips.js": "be5b2c4b3f323dcaae24aa9ae83b6f93bbb2d8d6",
-    "qobuz_dl/gui/js/features/settings/coverArtMutex.js": "e1d423d95d7e7736b27efbe0449177e1d62aaac0"
+    "qobuz_dl/gui/js/features/settings/coverArtMutex.js": "e1d423d95d7e7736b27efbe0449177e1d62aaac0",
+    "qobuz_dl/gui/js/features/download/downloadProgress.js": "ea0ce1227e3a6245d26ba29d2c61f86a76f61526"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -199,6 +200,10 @@
       [
         "__version__ = \"1.4.1+custom.4\"",
         "__version__ = \"1.4.1+custom.5\""
+      ],
+      [
+        "__version__ = \"1.4.1+custom.5\"",
+        "__version__ = \"1.4.1+custom.6\""
       ]
     ],
     "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
@@ -234,6 +239,10 @@
       [
         "\"CFBundleVersion\": \"1.4.104\",",
         "\"CFBundleVersion\": \"1.4.105\","
+      ],
+      [
+        "\"CFBundleVersion\": \"1.4.105\",",
+        "\"CFBundleVersion\": \"1.4.106\""
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -274,6 +283,14 @@
       [
         "                                    <div class=\"fmt-tooltip-title\">📁 Folder Format Variables</div>\n                                    <div class=\"fmt-vars-scroll\">\n                                        <table class=\"fmt-vars-table\">\n",
         "                                    <div class=\"fmt-tooltip-title\">📁 Folder Format Variables</div>\n                                    <div class=\"fmt-vars-scroll\">\n                                        <table class=\"fmt-vars-table\">\n                                            <tr>\n                                                <td><code>{playlist}</code></td>\n                                                <td>Playlist name, once as a folder component. Example: {playlist} or Music/{playlist}. Without it, playlist folder is added automatically.</td>\n                                                <td class=\"fmt-example\">Chillout set</td>\n                                            </tr>\n"
+      ],
+      [
+        "                                    <label class=\"toggle-label\"\n                                        data-tip=\"For the next download only. Requires confirmation before replacing existing destination files. Normal Download skips existing files.\">",
+        "                                    <label class=\"toggle-label\" style=\"display:none\" aria-hidden=\"true\"\n                                        data-tip=\"For the next download only. Requires confirmation before replacing existing destination files. Normal Download skips existing files.\">"
+      ],
+      [
+        "                                <span id=\"dl-btn-badge\" class=\"dl-btn-badge hidden\" aria-live=\"polite\"></span>\n                            </button>\n                        </div>",
+        "                                <span id=\"dl-btn-badge\" class=\"dl-btn-badge hidden\" aria-live=\"polite\"></span>\n                            </button>\n                            <button type=\"button\" id=\"dl-redownload-btn\" class=\"btn-secondary\" title=\"Replace existing matching files after confirmation\">Redownload</button>\n                        </div>"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -330,6 +347,26 @@
       [
         "      try {\n        const res = await startDownload(buildStartPayload(urls));",
         "      const force = document.getElementById(\"dl-no-db\");\n      const redownload = !!force?.checked;\n      if (redownload && !window.confirm(\"Redownload selected items? Existing files with the same destination names will be replaced after successful download and tagging. Cancel keeps all existing files.\")) {\n        if (force) force.checked = false;\n        return;\n      }\n      if (force) force.checked = false;\n      try {\n        const res = await startDownload(buildStartPayload(urls, redownload));"
+      ],
+      [
+        "    let clickBound = false;",
+        "    let clickBound = false;\n    let starting = false;"
+      ],
+      [
+        "    async function runStart() {\n      const urls = collectUrls();",
+        "    async function runStart(redownload = false) {\n      const dlBtn = document.getElementById(\"dl-btn\");\n      const redoBtn = document.getElementById(\"dl-redownload-btn\");\n      if (starting || !dlBtn || dlBtn.dataset.state === \"downloading\" || dlBtn.dataset.state === \"pausing\") return;\n      const urls = collectUrls();"
+      ],
+      [
+        "      const force = document.getElementById(\"dl-no-db\");\n      const redownload = !!force?.checked;\n      if (redownload && !window.confirm(\"Redownload selected items? Existing files with the same destination names will be replaced after successful download and tagging. Cancel keeps all existing files.\")) {\n        if (force) force.checked = false;\n        return;\n      }\n      if (force) force.checked = false;\n      try {",
+        "      redownload = redownload === true;\n      if (redownload && !window.confirm(\"Redownload selected items? Existing files with the same destination names will be replaced after successful download and tagging. Cancel keeps all existing files.\")) return;\n      starting = true;\n      if (redoBtn) redoBtn.disabled = true;\n      try {"
+      ],
+      [
+        "          (e && e.message) || \"Network error while starting download.\",\n        );\n      }\n    }",
+        "          (e && e.message) || \"Network error while starting download.\",\n        );\n      } finally {\n        starting = false;\n        if (redoBtn) redoBtn.disabled = dlBtn.dataset.state === \"downloading\" || dlBtn.dataset.state === \"pausing\";\n      }\n    }"
+      ],
+      [
+        "      dlBtn.addEventListener(\"click\", handleClick);\n      clickBound = true;",
+        "      dlBtn.addEventListener(\"click\", handleClick);\n      document.getElementById(\"dl-redownload-btn\")?.addEventListener(\"click\", () => runStart(true));\n      clickBound = true;"
       ]
     ],
     "qobuz_dl/gui/js/features/settings/settingsForm.js": [
@@ -358,6 +395,12 @@
       [
         "      if (ogCover.checked) noCover.checked = false;",
         "      if (ogCover.checked) {\n        noCover.checked = false;\n        embedArt.checked = true;\n      }"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/download/downloadProgress.js": [
+      [
+        "      window.isDownloading = isDownloading;",
+        "      window.isDownloading = isDownloading;\n      const redoBtn = document.getElementById(\"dl-redownload-btn\");\n      if (redoBtn) redoBtn.disabled = !!isDownloading;"
       ]
     ]
   },
