@@ -73,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           app=upstream/dist/Qobuz-DL-GUI.app
-          zip=output/Desktop-ARM64-R3.zip
+          zip=output/Desktop-ARM64-R4.zip
           ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
           unzip -tq "$zip"
           mkdir "$RUNNER_TEMP/unpacked"
@@ -88,13 +88,13 @@ jobs:
           cp -R patches "$RUNNER_TEMP/corresponding-source/custom-patches"
           cp .github/workflows/build.yml "$RUNNER_TEMP/corresponding-source/custom-build.yml"
           cp output/dependencies.txt "$RUNNER_TEMP/corresponding-source/"
-          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R3.zip
-          unzip -tq output/Corresponding-Source-R3.zip
-          (cd output && shasum -a 256 Desktop-ARM64-R3.zip Corresponding-Source-R3.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R4.zip
+          unzip -tq output/Corresponding-Source-R4.zip
+          (cd output && shasum -a 256 Desktop-ARM64-R4.zip Corresponding-Source-R4.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
       - name: Upload validated output
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: desktop-arm64-r3
+          name: desktop-arm64-r4
           path: output/
           if-no-files-found: error
           retention-days: 7

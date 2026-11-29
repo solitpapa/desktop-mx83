@@ -2,6 +2,12 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 4
+
+- Isolate artwork for each individually processed track; never write a shared album cover into flat playlists. Album-mode sidecars remain unchanged. No existing files are removed or retagged.
+- Remove remote Google font requests; use local system fonts.
+- Index history sequence numbers to avoid repeated full-table MAX scans.
+
 ## Custom revision 3
 
 - Track-level main/featured artist credits in filename placeholders; no album-artist inference, no additional metadata requests. Existing tags and audio are not modified by the naming patch.

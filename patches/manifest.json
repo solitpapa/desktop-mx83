@@ -15,7 +15,9 @@
     "qobuz_dl_gui.spec": "a6cccc67695806c479a0f399892a0271b8ac77f2",
     "qobuz_dl/app/path_security.py": "b2e76ca20b5289805f6eaccd201c6c276a6df4c3",
     "tests/test_path_security.py": "a52abb5dc666348956603c306b32e010cda34a05",
-    "tests/test_qobuz_segments.py": "a0052059185679a16d793f33dfa40ad0472a7655"
+    "tests/test_qobuz_segments.py": "a0052059185679a16d793f33dfa40ad0472a7655",
+    "qobuz_dl/gui/index.html": "1ff1ca55007f9097de1aabc1a4a617576a38d0e0",
+    "qobuz_dl/db.py": "661888b41438cefc41a6ada9636d75958b2a649e"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -26,6 +28,34 @@
       [
         "    def _get_filename_attr(artist, track_metadata, track_title):\n",
         "    def _get_filename_attr(artist, track_metadata, track_title):\n        artist = filename_track_artists(track_metadata, artist) or \"Unknown Artist\"\n"
+      ],
+      [
+        "import concurrent.futures\n",
+        "import concurrent.futures\nimport tempfile\nfrom contextlib import nullcontext\n"
+      ],
+      [
+        "            if self.no_cover:\n                logger.info(f\"{OFF}Skipping cover\")\n            else:\n                cover_url = _album_cover_large_fetch_url(meta.get(\"album\") or {})\n                if cover_url:\n                    _get_extra(\n                        cover_url,\n                        dirn,\n                        og_quality=self.cover_og_quality,\n                        cancel_event=self._stream_abort_evt(),\n                    )\n            is_mp3 = True if int(self.quality) == 5 else False\n            try:\n                self._download_and_tag(\n                    dirn,\n                    1,\n                    parse,\n                    meta,\n                    meta,\n                    True,\n                    is_mp3,\n                    False,\n                )\n",
+        "            is_mp3 = True if int(self.quality) == 5 else False\n            try:\n                # Single tracks (including flat playlists) must never share cover.jpg.\n                # A private per-track directory also prevents reuse of an old sidecar.\n                wants_art = self.embed_art and not self.no_cover\n                with (tempfile.TemporaryDirectory(prefix=\"track-art-\") if wants_art else nullcontext(None)) as art_tmp:\n                    cover_dir = None\n                    if wants_art:\n                        cover_dir = os.path.join(art_tmp, \"art\")\n                        os.makedirs(cover_dir, mode=0o700)\n                        cover_url = _album_cover_large_fetch_url(meta.get(\"album\") or {})\n                        if cover_url:\n                            _get_extra(\n                                cover_url,\n                                cover_dir,\n                                og_quality=self.cover_og_quality,\n                                cancel_event=self._stream_abort_evt(),\n                            )\n                    self._download_and_tag(\n                        dirn,\n                        1,\n                        parse,\n                        meta,\n                        meta,\n                        True,\n                        is_mp3,\n                        False,\n                        cover_dir=cover_dir,\n                    )\n"
+      ],
+      [
+        "        stream_track_id=None,\n        lyrics_track_meta=None,\n",
+        "        stream_track_id=None,\n        lyrics_track_meta=None,\n        cover_dir=None,\n"
+      ],
+      [
+        "            tag_function = metadata.tag_mp3 if tag_mp3 else metadata.tag_flac\n            tag_error = None\n            try:\n                tag_function(\n                    filename,\n                    root_dir,\n",
+        "            tag_function = metadata.tag_mp3 if tag_mp3 else metadata.tag_flac\n            tag_root = root_dir if cover_dir is None else cover_dir\n            embed_cover = self.embed_art and not self.no_cover\n            tag_error = None\n            try:\n                tag_function(\n                    filename,\n                    tag_root,\n"
+      ],
+      [
+        "                    is_track,\n                    self.embed_art,\n                    tag_options=self.tag_options,\n",
+        "                    is_track,\n                    embed_cover,\n                    tag_options=self.tag_options,\n"
+      ],
+      [
+        "                        metadata.tag_m4a(\n                            converted,\n                            root_dir,\n",
+        "                        metadata.tag_m4a(\n                            converted,\n                            tag_root,\n"
+      ],
+      [
+        "                            is_track,\n                            self.embed_art,\n                            tag_options=self.tag_options,\n",
+        "                            is_track,\n                            embed_cover,\n                            tag_options=self.tag_options,\n"
       ]
     ],
     "qobuz_dl/routes/auth_routes.py": [
@@ -102,6 +132,10 @@
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
         "GITHUB_RELEASE_REPO = \"\"  # Local builds are updated manually."
+      ],
+      [
+        "__version__ = \"1.4.1+custom.3\"",
+        "__version__ = \"1.4.1+custom.4\""
       ]
     ],
     "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
@@ -129,6 +163,10 @@
       [
         "\"CFBundleVersion\": APP_VERSION,",
         "\"CFBundleVersion\": \"1.4.103\","
+      ],
+      [
+        "\"CFBundleVersion\": \"1.4.103\",",
+        "\"CFBundleVersion\": \"1.4.104\","
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -151,6 +189,18 @@
       [
         "        ), patch(\n            \"qobuz_dl.downloader._tqdm_download_qobuz_segments\"\n        ) as m_segments:\n",
         "        ), patch(\n            \"qobuz_dl.downloader._ffmpeg_on_path\", return_value=True\n        ), patch(\n            \"qobuz_dl.downloader._tqdm_download_qobuz_segments\"\n        ) as m_segments:\n"
+      ]
+    ],
+    "qobuz_dl/gui/index.html": [
+      [
+        "    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap\"\n        rel=\"stylesheet\" />\n",
+        ""
+      ]
+    ],
+    "qobuz_dl/db.py": [
+      [
+        "            \"ALTER TABLE gui_download_history ADD COLUMN substitute_lyric_explicit INTEGER\"\n        )\n\n\ndef _backfill_gui_download_history_history_seq",
+        "            \"ALTER TABLE gui_download_history ADD COLUMN substitute_lyric_explicit INTEGER\"\n        )\n    # MAX(history_seq) is evaluated for every history upsert.\n    conn.execute(\n        \"CREATE INDEX IF NOT EXISTS idx_gui_history_seq \"\n        \"ON gui_download_history(history_seq)\"\n    )\n\n\ndef _backfill_gui_download_history_history_seq"
       ]
     ]
   },

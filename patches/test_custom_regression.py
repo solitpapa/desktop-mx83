@@ -82,3 +82,55 @@ class CustomSecurityTests(unittest.TestCase):
     def test_updater_disabled(self):
         self.assertFalse(self.client.get("/api/update/check?force=1").get_json()["update_available"])
         self.assertEqual(self.client.post("/api/update/install",json={}).status_code,403)
+
+
+class CustomArtworkTests(unittest.TestCase):
+    def _run_tracks(self, *, embed, skip, missing=False):
+        from unittest.mock import patch, MagicMock
+        from qobuz_dl.downloader import Download
+        from qobuz_dl.metadata import _embed_flac_img
+        from pathlib import Path
+        results = []
+        temp_paths = []
+        with tempfile.TemporaryDirectory() as tmp:
+            # Existing sidecar belongs to an unrelated release: never reuse or delete.
+            stale = Path(tmp) / "cover.jpg"
+            stale.write_bytes(b"old")
+            client = MagicMock()
+            client.get_track_url.return_value = {"url":"https://example.invalid/audio", "sampling_rate":44.1, "bit_depth":16}
+            def cover(url, directory, **kwargs):
+                Path(directory, "cover.jpg").write_bytes(url.encode())
+            def tag(directory, count, parse, meta, album, is_track, is_mp3, multi, *, cover_dir):
+                self.assertEqual(Path(directory).resolve(), Path(tmp).resolve())
+                audio = MagicMock()
+                if cover_dir is not None:
+                    temp_paths.append(cover_dir)
+                    _embed_flac_img(cover_dir, audio)
+                pictures = audio.add_picture.call_args_list
+                results.append(pictures[0].args[0].data if pictures else None)
+            with patch("qobuz_dl.downloader._get_extra", side_effect=cover) as get_art:
+                for n in (1, 2):
+                    client.get_track_meta.return_value = {
+                        "id":n,"title":f"Track {n}","performer":{"name":"Artist"},
+                        "album":{"id":n,"title":f"Album {n}","artist":{"name":"Artist"},
+                                 "image":{} if missing and n == 2 else {"large":f"https://example.invalid/{n}.jpg"}}}
+                    d = Download(client, str(n), tmp, 6, embed_art=embed, no_cover=skip, folder_format=".", source_queue_url="https://example.invalid/playlist/1")
+                    with patch.object(d, "_download_and_tag", side_effect=tag):
+                        d.download_track()
+                self.assertEqual(get_art.call_count, (1 if missing else 2) if embed and not skip else 0)
+            self.assertEqual(stale.read_bytes(), b"old")
+            self.assertEqual(list(Path(tmp).iterdir()), [stale])
+        self.assertTrue(all(not Path(x).exists() for x in temp_paths))
+        return results
+
+    def test_artwork_isolated_for_each_track(self):
+        self.assertEqual(self._run_tracks(embed=True, skip=False), [b"https://example.invalid/1.jpg", b"https://example.invalid/2.jpg"])
+
+    def test_missing_second_cover_does_not_inherit_first(self):
+        self.assertEqual(self._run_tracks(embed=True, skip=False, missing=True), [b"https://example.invalid/1.jpg", None])
+
+    def test_no_art_requests_when_embedding_disabled(self):
+        self.assertEqual(self._run_tracks(embed=False, skip=False), [None, None])
+
+    def test_skip_cover_overrides_embedding(self):
+        self.assertEqual(self._run_tracks(embed=True, skip=True), [None, None])
