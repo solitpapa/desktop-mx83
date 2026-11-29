@@ -2,6 +2,11 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 6
+
+- Separate Redownload button beside Start Download; explicit confirmation, no persisted overwrite flag, disabled during active downloads.
+- Regression checks for FLAC LYRICS tag persistence and the UI confirmation flow.
+
 ## Custom revision 5
 
 - GUI normal Download checks the destination instead of a global download-ID database.

@@ -176,3 +176,17 @@ class CustomR5Tests(unittest.TestCase):
             _embed_flac_img(root, audio)
             audio.save()
             self.assertEqual(FLAC(path).pictures[0].data, b"\xff\xd8\xff\xd9")
+
+
+class CustomR6LyricsTests(unittest.TestCase):
+    def test_embedded_lyrics_round_trip(self):
+        from mutagen.flac import FLAC
+        from qobuz_dl.metadata import write_lyrics_metadata
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, "test.flac")
+            info = b"\x10\x00\x10\x00" + b"\x00"*6 + ((44100 << 44) | (1 << 41) | (15 << 36)).to_bytes(8,"big") + b"\x00"*16
+            path.write_bytes(b"fLaC\x80\x00\x00\x22" + info)
+            body = "[00:01.00] Synthetic test line\n[00:02.00] Second line"
+            self.assertTrue(write_lyrics_metadata(str(path), body))
+            self.assertEqual(FLAC(path)["LYRICS"], [body])
+            self.assertEqual(list(Path(root).iterdir()), [path])

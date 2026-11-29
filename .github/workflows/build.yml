@@ -56,6 +56,10 @@ jobs:
           python -m pip check
           python -m pip freeze --all > output/dependencies.txt
           python -m pip_audit --strict
+      - name: Redownload UI tests twice
+        run: |
+          node patches/test_redownload_ui.cjs
+          node patches/test_redownload_ui.cjs
       - name: Full regression suite pass 1
         working-directory: upstream
         run: python -m unittest discover -s tests -v
@@ -75,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           app=upstream/dist/Qobuz-DL-GUI.app
-          zip=output/Desktop-ARM64-R5.zip
+          zip=output/Desktop-ARM64-R6.zip
           ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
           unzip -tq "$zip"
           mkdir "$RUNNER_TEMP/unpacked"
@@ -91,13 +95,13 @@ jobs:
           cp .github/workflows/build.yml "$RUNNER_TEMP/corresponding-source/custom-build.yml"
           cp output/dependencies.txt output/requirements-lock.txt "$RUNNER_TEMP/corresponding-source/"
           cp -R audit "$RUNNER_TEMP/corresponding-source/custom-audit"
-          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R5.zip
-          unzip -tq output/Corresponding-Source-R5.zip
-          (cd output && shasum -a 256 Desktop-ARM64-R5.zip Corresponding-Source-R5.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R6.zip
+          unzip -tq output/Corresponding-Source-R6.zip
+          (cd output && shasum -a 256 Desktop-ARM64-R6.zip Corresponding-Source-R6.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
       - name: Upload validated output
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: desktop-arm64-r5
+          name: desktop-arm64-r6
           path: output/
           if-no-files-found: error
           retention-days: 7
