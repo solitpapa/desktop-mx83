@@ -2,6 +2,10 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 9
+
+- Retain URL cards after completion or errors. Clear Links requires confirmation and only clears URL input and saved URL list; disabled during active downloads. Native window and browser title display version and build.
+
 ## Custom revision 8
 
 - Preserve the complete provider title and version in FLAC TITLE even when the legacy plain metadata title option is selected. Keep distinct artist comments, all other metadata, filenames and other container formats unchanged. Regression tests exercise actual FLAC write/read with the legacy title override.

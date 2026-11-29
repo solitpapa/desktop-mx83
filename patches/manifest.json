@@ -26,7 +26,10 @@
     "qobuz_dl/gui/js/features/formatBuilder/formatTooltips.js": "be5b2c4b3f323dcaae24aa9ae83b6f93bbb2d8d6",
     "qobuz_dl/gui/js/features/settings/coverArtMutex.js": "e1d423d95d7e7736b27efbe0449177e1d62aaac0",
     "qobuz_dl/gui/js/features/download/downloadProgress.js": "ea0ce1227e3a6245d26ba29d2c61f86a76f61526",
-    "qobuz_dl/metadata.py": "d491ddca78b4ddbd4463c11cf02a7a83543306d8"
+    "qobuz_dl/metadata.py": "d491ddca78b4ddbd4463c11cf02a7a83543306d8",
+    "qobuz_dl/gui/js/features/queue/queueInternals.js": "9519c3a6d9ae18ace018a3e30fe61debbdb8d1e5",
+    "qobuz_dl/gui/js/features/download/downloadStatusHandler.js": "a425dcb7b3b2021624c9705d2c7471ac38a9eec9",
+    "qobuz_dl/gui/js/features/download/queueIssueBadges.js": "94447e2cfbad230e3732961759ae049d26d13bf3"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -159,6 +162,14 @@
       [
         "    logging.info(\"Qobuz-DL GUI starting…\")",
         "    logging.info(\"Qobuz-DL GUI starting…\")\n    protect_existing_config(CONFIG_FILE)"
+      ],
+      [
+        "from qobuz_dl.gui_preferences import read_gui_theme",
+        "from qobuz_dl.gui_preferences import read_gui_theme\nfrom qobuz_dl.version import APP_DISPLAY_TITLE"
+      ],
+      [
+        "        webview.create_window(\n            \"Qobuz-DL\",",
+        "        webview.create_window(\n            APP_DISPLAY_TITLE,"
       ]
     ],
     "qobuz_dl/gui_preferences.py": [
@@ -188,7 +199,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.8\""
+        "__version__ = \"1.4.1+custom.9\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -219,7 +230,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.108\","
+        "\"CFBundleVersion\": \"1.4.109\","
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -268,6 +279,14 @@
       [
         "                                <span id=\"dl-btn-badge\" class=\"dl-btn-badge hidden\" aria-live=\"polite\"></span>\n                            </button>\n                        </div>",
         "                                <span id=\"dl-btn-badge\" class=\"dl-btn-badge hidden\" aria-live=\"polite\"></span>\n                            </button>\n                            <button type=\"button\" id=\"dl-redownload-btn\" class=\"btn-secondary\" title=\"Replace existing matching files after confirmation\">Redownload</button>\n                        </div>"
+      ],
+      [
+        "<title>Qobuz-DL</title>",
+        "<title>Qobuz-DL | v1.4.1 | Build R9</title>"
+      ],
+      [
+        "                        <div class=\"view-mode-btns\">",
+        "                        <button type=\"button\" class=\"btn-ghost btn-sm\" id=\"dl-clear-links\" title=\"Clear the URL list only\">Clear Links</button>\n                        <div class=\"view-mode-btns\">"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -344,6 +363,22 @@
       [
         "      dlBtn.addEventListener(\"click\", handleClick);\n      clickBound = true;",
         "      dlBtn.addEventListener(\"click\", handleClick);\n      document.getElementById(\"dl-redownload-btn\")?.addEventListener(\"click\", () => runStart(true));\n      clickBound = true;"
+      ],
+      [
+        "      const redoBtn = document.getElementById(\"dl-redownload-btn\");\n      if (starting",
+        "      const redoBtn = document.getElementById(\"dl-redownload-btn\");\n      const clearBtn = document.getElementById(\"dl-clear-links\");\n      if (starting"
+      ],
+      [
+        "      starting = true;\n      if (redoBtn) redoBtn.disabled = true;",
+        "      starting = true;\n      if (redoBtn) redoBtn.disabled = true;\n      if (clearBtn) clearBtn.disabled = true;"
+      ],
+      [
+        "        starting = false;\n        if (redoBtn) redoBtn.disabled = dlBtn.dataset.state === \"downloading\" || dlBtn.dataset.state === \"pausing\";",
+        "        starting = false;\n        const busy = dlBtn.dataset.state === \"downloading\" || dlBtn.dataset.state === \"pausing\";\n        if (redoBtn) redoBtn.disabled = busy;\n        if (clearBtn) clearBtn.disabled = busy;"
+      ],
+      [
+        "        c.classList.add(\"dl-pending\");",
+        "        c.classList.remove(\"dl-done\", \"dl-error\");\n        c.classList.add(\"dl-pending\");"
       ]
     ],
     "qobuz_dl/gui/js/features/settings/settingsForm.js": [
@@ -378,6 +413,10 @@
       [
         "      window.isDownloading = isDownloading;",
         "      window.isDownloading = isDownloading;\n      const redoBtn = document.getElementById(\"dl-redownload-btn\");\n      if (redoBtn) redoBtn.disabled = !!isDownloading;"
+      ],
+      [
+        "      if (redoBtn) redoBtn.disabled = !!isDownloading;",
+        "      if (redoBtn) redoBtn.disabled = !!isDownloading;\n      const clearBtn = document.getElementById(\"dl-clear-links\");\n      if (clearBtn) clearBtn.disabled = !!isDownloading;"
       ]
     ],
     "qobuz_dl/metadata.py": [
@@ -396,6 +435,24 @@
       [
         "        tit = (tag_display_title or \"\").strip()\n        audio[\"TITLE\"] = tit if tit else _get_title(qobuz_item)",
         "        # FLAC must preserve the complete provider title, not a shortened display title.\n        audio[\"TITLE\"] = _full_flac_title(qobuz_item, tag_display_title)"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/queue/queueInternals.js": [
+      [
+        "    addBtn.addEventListener(\"click\", addFromInput);",
+        "    const clearBtn = document.getElementById(\"dl-clear-links\");\n    clearBtn?.addEventListener(\"click\", () => {\n      const state = document.getElementById(\"dl-btn\")?.dataset.state;\n      if (_guiQueueRestoring || clearBtn.disabled || window.isDownloading || state === \"downloading\" || state === \"pausing\") return;\n      const ta = document.getElementById(\"dl-urls\");\n      if (!_urlQueue.length && !ta?.value.trim() && !input.value.trim()) return;\n      if (!window.confirm(\"Clear all links? Downloaded files, download history and settings will not be changed.\")) return;\n      _urlQueue.length = 0;\n      input.value = \"\";\n      document.getElementById(\"dl-queue\")?.querySelectorAll(\".queue-card\").forEach(c => c.remove());\n      _syncHiddenTextarea();\n    });\n\n    addBtn.addEventListener(\"click\", addFromInput);"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/download/downloadStatusHandler.js": [
+      [
+        "            setTimeout(() => deps.removeFromQueue(ev.url, card), 1400);",
+        "            // Retain completed links until explicitly removed by the user."
+      ]
+    ],
+    "qobuz_dl/gui/js/features/download/queueIssueBadges.js": [
+      [
+        "          const remove = deps.removeFromQueue;\n          if (typeof remove === \"function\") {\n            setTimeout(() => remove(q, card), 1400);\n          }",
+        "          // Keep the link after issues are resolved; removal is user-initiated."
       ]
     ]
   },
