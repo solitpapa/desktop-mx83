@@ -134,3 +134,45 @@ class CustomArtworkTests(unittest.TestCase):
 
     def test_skip_cover_overrides_embedding(self):
         self.assertEqual(self._run_tracks(embed=True, skip=True), [None, None])
+
+
+class CustomR5Tests(unittest.TestCase):
+    def test_playlist_formats(self):
+        from qobuz_dl.core import playlist_folder_plan
+        self.assertEqual(playlist_folder_plan("/library", "Chillout", "."), ("/library/Chillout", None))
+        self.assertEqual(playlist_folder_plan("/library", "Chillout", "{playlist}"), ("/library/Chillout", "."))
+        self.assertEqual(playlist_folder_plan("/library", "Chillout", "Music/{playlist}/{album}"), ("/library/Music/Chillout", "{album}"))
+        for bad in ("../{playlist}", "{artist}/{playlist}", "{playlist}/{playlist}", "{playlist}/.."):
+            with self.assertRaises(ValueError):
+                playlist_folder_plan("/library", "Chillout", bad)
+
+    def test_cover_original_falls_back_to_large(self):
+        from unittest.mock import patch
+        from qobuz_dl.downloader import _get_extra
+        with tempfile.TemporaryDirectory() as root:
+            def download(url, path, *args, **kw):
+                if "_org." in url:
+                    Path(path).write_bytes(b"partial")
+                    raise ConnectionError("not available")
+                Path(path).write_bytes(b"correct")
+            with patch("qobuz_dl.downloader.tqdm_download", side_effect=download) as mock:
+                _get_extra("https://example.invalid/art_600.jpg", root, og_quality=True)
+                self.assertEqual(mock.call_count, 2)
+            self.assertEqual(Path(root, "cover.jpg").read_bytes(), b"correct")
+
+    def test_gui_checks_disk_even_when_legacy_database_flag_false(self):
+        from qobuz_dl.routes.download_routes import _download_overrides
+        self.assertIs(_download_overrides({"no_db": False})["no_db"], True)
+
+    def test_flac_picture_persists_on_disk(self):
+        from mutagen.flac import FLAC
+        from qobuz_dl.metadata import _embed_flac_img
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, "test.flac")
+            info = b"\x10\x00\x10\x00" + b"\x00"*6 + ((44100 << 44) | (1 << 41) | (15 << 36)).to_bytes(8,"big") + b"\x00"*16
+            path.write_bytes(b"fLaC\x80\x00\x00\x22" + info)
+            Path(root, "cover.jpg").write_bytes(b"\xff\xd8\xff\xd9")
+            audio = FLAC(path)
+            _embed_flac_img(root, audio)
+            audio.save()
+            self.assertEqual(FLAC(path).pictures[0].data, b"\xff\xd8\xff\xd9")

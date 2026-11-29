@@ -34,7 +34,7 @@ jobs:
           python3 patches/apply.py upstream
           git -C upstream diff --check
           python3 -m compileall -q upstream/qobuz_dl
-          node --check upstream/qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js
+          find upstream/qobuz_dl/gui/js -name "*.js" -print0 | xargs -0 -n1 node --check
       - name: Setup Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
@@ -47,11 +47,13 @@ jobs:
           python -m venv "$RUNNER_TEMP/build-venv"
           echo "$RUNNER_TEMP/build-venv/bin" >> "$GITHUB_PATH"
           source "$RUNNER_TEMP/build-venv/bin/activate"
-          python -m pip install --upgrade "pip==26.3"
-          python -m pip --version
-          python -m pip install -r upstream/requirements.txt -r upstream/requirements-build.txt pip-audit
-          python -m pip check
           mkdir -p output
+          python audit/lock.py audit/r4-versions.txt output/requirements-lock.txt
+          printf '%s  %s\n' '88dfc54377e6b6730e8cbf9bf61fb30011ea2461d6f3c2340fcb1437f290244c' output/requirements-lock.txt | shasum -a 256 -c -
+          grep -E '^(pip|setuptools)==' output/requirements-lock.txt > "$RUNNER_TEMP/bootstrap-lock.txt"
+          python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --no-deps -r "$RUNNER_TEMP/bootstrap-lock.txt"
+          python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --no-deps --no-build-isolation -r output/requirements-lock.txt
+          python -m pip check
           python -m pip freeze --all > output/dependencies.txt
           python -m pip_audit --strict
       - name: Full regression suite pass 1
@@ -73,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           app=upstream/dist/Qobuz-DL-GUI.app
-          zip=output/Desktop-ARM64-R4.zip
+          zip=output/Desktop-ARM64-R5.zip
           ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
           unzip -tq "$zip"
           mkdir "$RUNNER_TEMP/unpacked"
@@ -87,14 +89,15 @@ jobs:
           rsync -a --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ --exclude='*.pyc' upstream/ "$RUNNER_TEMP/corresponding-source/"
           cp -R patches "$RUNNER_TEMP/corresponding-source/custom-patches"
           cp .github/workflows/build.yml "$RUNNER_TEMP/corresponding-source/custom-build.yml"
-          cp output/dependencies.txt "$RUNNER_TEMP/corresponding-source/"
-          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R4.zip
-          unzip -tq output/Corresponding-Source-R4.zip
-          (cd output && shasum -a 256 Desktop-ARM64-R4.zip Corresponding-Source-R4.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+          cp output/dependencies.txt output/requirements-lock.txt "$RUNNER_TEMP/corresponding-source/"
+          cp -R audit "$RUNNER_TEMP/corresponding-source/custom-audit"
+          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R5.zip
+          unzip -tq output/Corresponding-Source-R5.zip
+          (cd output && shasum -a 256 Desktop-ARM64-R5.zip Corresponding-Source-R5.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
       - name: Upload validated output
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: desktop-arm64-r4
+          name: desktop-arm64-r5
           path: output/
           if-no-files-found: error
           retention-days: 7

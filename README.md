@@ -2,6 +2,14 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 5
+
+- GUI normal Download checks the destination instead of a global download-ID database.
+- Force Redownload is a one-shot setting requiring confirmation. Existing matching files are staged before replacement, not deleted at the beginning. No file migration.
+- Explicit {playlist} folder component supported; legacy "." remains compatible. Real album metadata is retained when the format resolves to ".".
+- Full-resolution artwork selection enables embedded artwork; when original size is unavailable, retry the regular artwork.
+- Build dependency versions and registry hashes verified against the independently audited R4 lock snapshot before installation.
+
 ## Custom revision 4
 
 - Isolate artwork for each individually processed track; never write a shared album cover into flat playlists. Album-mode sidecars remain unchanged. No existing files are removed or retagged.
