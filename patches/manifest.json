@@ -29,7 +29,8 @@
     "qobuz_dl/metadata.py": "d491ddca78b4ddbd4463c11cf02a7a83543306d8",
     "qobuz_dl/gui/js/features/queue/queueInternals.js": "9519c3a6d9ae18ace018a3e30fe61debbdb8d1e5",
     "qobuz_dl/gui/js/features/download/downloadStatusHandler.js": "a425dcb7b3b2021624c9705d2c7471ac38a9eec9",
-    "qobuz_dl/gui/js/features/download/queueIssueBadges.js": "94447e2cfbad230e3732961759ae049d26d13bf3"
+    "qobuz_dl/gui/js/features/download/queueIssueBadges.js": "94447e2cfbad230e3732961759ae049d26d13bf3",
+    "qobuz_dl/gui/style.css": "b606765b6283afdf3a20a628e14fff0409df919a"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -199,7 +200,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.9\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.10\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -230,7 +231,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.109\","
+        "\"CFBundleVersion\": \"1.4.110\","
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -282,7 +283,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R9</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R10</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -453,6 +454,12 @@
       [
         "          const remove = deps.removeFromQueue;\n          if (typeof remove === \"function\") {\n            setTimeout(() => remove(q, card), 1400);\n          }",
         "          // Keep the link after issues are resolved; removal is user-initiated."
+      ]
+    ],
+    "qobuz_dl/gui/style.css": [
+      [
+        "/* Completed card | green flash before auto-removal */\n.queue-card.dl-done {\n    opacity: 1;\n    border-color: var(--success);\n    background: var(--success-dim);\n    animation: dl-done-fade 1.4s ease forwards;\n}\n\n@keyframes dl-done-fade {\n    0% {\n        opacity: 1;\n    }\n\n    60% {\n        opacity: 1;\n    }\n\n    100% {\n        opacity: 0;\n        transform: translateY(-4px);\n    }\n}",
+        "/* Completed card | retained visibly until the user removes it */\n.queue-card.dl-done {\n    opacity: 1;\n    border-color: var(--success);\n    background: var(--success-dim);\n    animation: none;\n}"
       ]
     ]
   },

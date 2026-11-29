@@ -4,7 +4,7 @@ const vm = require("node:vm");
 const read = p => fs.readFileSync("upstream/qobuz_dl/gui/" + p, "utf8");
 const html = read("index.html");
 assert.match(html, /id="dl-clear-links"[^>]*>Clear Links<\/button>/);
-assert.match(html, /<title>Qobuz-DL \| v1\.4\.1 \| Build R9<\/title>/);
+assert.match(html, /<title>Qobuz-DL \| v1\.4\.1 \| Build R10<\/title>/);
 const events = {}, elements = {}, persisted = [], cards = [];
 let allowed = false, prompts = 0, removed = 0, timer;
 function cls() {
@@ -47,3 +47,11 @@ clear();assert.equal(prompts,3);assert.equal(elements["dl-urls"].value,"");asser
 const issueCode=read("js/features/download/queueIssueBadges.js");
 assert.doesNotMatch(issueCode,/setTimeout\(\(\) => remove\(q, card\)/);
 console.log("Retain links, clear confirmation, card/text persistence and busy guards: passed");
+
+const css = read("style.css");
+const completed = css.match(/\.queue-card\.dl-done\s*\{([^}]+)\}/);
+assert.ok(completed, "Completed card style must exist");
+assert.match(completed[1], /\bopacity:\s*1\s*;/);
+assert.match(completed[1], /\banimation:\s*none\s*;/);
+assert.doesNotMatch(css, /dl-done-fade/);
+console.log("Completed cards remain visible: CSS regression passed");
