@@ -1,0 +1,99 @@
+name: Desktop ARM64
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-build-main
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Checkout build recipe
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - name: Checkout pinned source
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: peykc/qobuz-dl-gui
+          ref: 032c566ed61d2bb353a8d9bc7af24292f9dc0022
+          path: upstream
+          persist-credentials: false
+          submodules: false
+      - name: Verify architecture and patch twice
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          python3 -c 'import platform; assert platform.machine() == "arm64"'
+          python3 patches/apply.py upstream --check
+          python3 patches/apply.py upstream
+          git -C upstream diff --check
+          python3 -m compileall -q upstream/qobuz_dl
+          node --check upstream/qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          architecture: arm64
+      - name: Resolve dependencies and audit
+        run: |
+          set -euo pipefail
+          python -c 'import platform; assert platform.machine() == "arm64"'
+          python -m venv "$RUNNER_TEMP/build-venv"
+          echo "$RUNNER_TEMP/build-venv/bin" >> "$GITHUB_PATH"
+          source "$RUNNER_TEMP/build-venv/bin/activate"
+          python -m pip install -r upstream/requirements.txt -r upstream/requirements-build.txt pip-audit
+          python -m pip check
+          mkdir -p output
+          python -m pip freeze --all > output/dependencies.txt
+          python -m pip_audit --strict
+      - name: Full regression suite pass 1
+        working-directory: upstream
+        run: python -m unittest discover -s tests -v
+      - name: Full regression suite pass 2
+        working-directory: upstream
+        run: python -m unittest discover -s tests -v
+      - name: Build native macOS bundle
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          python -m PyInstaller --clean --noconfirm qobuz_dl_gui.spec
+          test -d dist/Qobuz-DL-GUI.app
+          test "$(lipo -archs dist/Qobuz-DL-GUI.app/Contents/MacOS/Qobuz-DL-GUI)" = arm64
+          plutil -lint dist/Qobuz-DL-GUI.app/Contents/Info.plist
+          codesign --verify --deep --strict dist/Qobuz-DL-GUI.app
+      - name: Package and verify
+        run: |
+          set -euo pipefail
+          app=upstream/dist/Qobuz-DL-GUI.app
+          zip=output/Desktop-ARM64-R3.zip
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+          unzip -tq "$zip"
+          mkdir "$RUNNER_TEMP/unpacked"
+          ditto -x -k "$zip" "$RUNNER_TEMP/unpacked"
+          extracted="$RUNNER_TEMP/unpacked/Qobuz-DL-GUI.app"
+          test -x "$extracted/Contents/MacOS/Qobuz-DL-GUI"
+          test "$(lipo -archs "$extracted/Contents/MacOS/Qobuz-DL-GUI")" = arm64
+          codesign --verify --deep --strict "$extracted"
+          diff -qr "$app" "$extracted"
+          mkdir -p "$RUNNER_TEMP/corresponding-source"
+          rsync -a --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ --exclude='*.pyc' upstream/ "$RUNNER_TEMP/corresponding-source/"
+          cp -R patches "$RUNNER_TEMP/corresponding-source/custom-patches"
+          cp .github/workflows/build.yml "$RUNNER_TEMP/corresponding-source/custom-build.yml"
+          cp output/dependencies.txt "$RUNNER_TEMP/corresponding-source/"
+          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R3.zip
+          unzip -tq output/Corresponding-Source-R3.zip
+          (cd output && shasum -a 256 Desktop-ARM64-R3.zip Corresponding-Source-R3.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+      - name: Upload validated output
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: desktop-arm64-r3
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
