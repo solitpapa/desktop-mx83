@@ -235,22 +235,6 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.103\","
-      ],
-      [
-        "\"CFBundleVersion\": \"1.4.103\",",
-        "\"CFBundleVersion\": \"1.4.104\","
-      ],
-      [
-        "\"CFBundleVersion\": \"1.4.104\",",
-        "\"CFBundleVersion\": \"1.4.105\","
-      ],
-      [
-        "\"CFBundleVersion\": \"1.4.105\",",
-        "\"CFBundleVersion\": \"1.4.106\""
-      ],
-      [
-        "\"CFBundleVersion\": \"1.4.106\",",
         "\"CFBundleVersion\": \"1.4.107\","
       ]
     ],
