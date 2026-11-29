@@ -12,7 +12,10 @@
     "qobuz_dl/cli.py": "a7713b514b31ec768c79bf694101ef55b8d9c027",
     "qobuz_dl/routes/update_routes.py": "a6ed0ece94078ce08d629741ec2b9a1857623700",
     "tests/test_gui_api_contract.py": "238b81e62e4a22442ecf363c2a2d35b8a917a530",
-    "qobuz_dl_gui.spec": "a6cccc67695806c479a0f399892a0271b8ac77f2"
+    "qobuz_dl_gui.spec": "a6cccc67695806c479a0f399892a0271b8ac77f2",
+    "qobuz_dl/app/path_security.py": "b2e76ca20b5289805f6eaccd201c6c276a6df4c3",
+    "tests/test_path_security.py": "a52abb5dc666348956603c306b32e010cda34a05",
+    "tests/test_qobuz_segments.py": "a0052059185679a16d793f33dfa40ad0472a7655"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -126,6 +129,28 @@
       [
         "\"CFBundleVersion\": APP_VERSION,",
         "\"CFBundleVersion\": \"1.4.103\","
+      ]
+    ],
+    "qobuz_dl/app/path_security.py": [
+      [
+        "            p.relative_to(root)\n",
+        "            p.relative_to(Path(root).expanduser().resolve())\n"
+      ],
+      [
+        "        except ValueError:\n            continue\n",
+        "        except (ValueError, OSError, RuntimeError, TypeError):\n            continue\n"
+      ]
+    ],
+    "tests/test_path_security.py": [
+      [
+        "    def test_missing_placeholder_is_allowed_under_root(self):\n",
+        "    def test_symlink_escape_is_rejected(self):\n        with tempfile.TemporaryDirectory() as tmp:\n            root = Path(tmp) / \"library\"\n            root.mkdir()\n            outside = Path(tmp) / \"outside.flac\"\n            outside.write_bytes(b\"synthetic audio\")\n            link = root / \"link.flac\"\n            link.symlink_to(outside)\n            self.assertFalse(audio_path_allowed_for_lyrics_attach(str(link), [root]))\n\n    def test_root_symlink_is_canonicalized(self):\n        with tempfile.TemporaryDirectory() as tmp:\n            root = Path(tmp) / \"library\"\n            root.mkdir()\n            alias = Path(tmp) / \"alias\"\n            alias.symlink_to(root, target_is_directory=True)\n            track = root / \"track.flac\"\n            track.write_bytes(b\"synthetic audio\")\n            self.assertTrue(audio_path_allowed_for_lyrics_attach(str(alias / \"track.flac\"), [alias]))\n\n    def test_missing_placeholder_is_allowed_under_root(self):\n"
+      ]
+    ],
+    "tests/test_qobuz_segments.py": [
+      [
+        "        ), patch(\n            \"qobuz_dl.downloader._tqdm_download_qobuz_segments\"\n        ) as m_segments:\n",
+        "        ), patch(\n            \"qobuz_dl.downloader._ffmpeg_on_path\", return_value=True\n        ), patch(\n            \"qobuz_dl.downloader._tqdm_download_qobuz_segments\"\n        ) as m_segments:\n"
       ]
     ]
   },
