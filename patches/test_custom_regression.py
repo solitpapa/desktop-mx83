@@ -243,3 +243,51 @@ class CustomR7ArtistTagTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             audio = self.write_fixture(root, track, tag_options={"no_track_artist_tag":True}, preexisting=True)
             self.assertEqual(audio["ARTIST"], ["Old Artist"])
+
+
+class CustomR8FullTitleTests(unittest.TestCase):
+    def write_title(self, track, *, disable=False):
+        from mutagen.flac import FLAC
+        from qobuz_dl.downloader import _track_metadata_display_title
+        from qobuz_dl.metadata import tag_flac
+        with tempfile.TemporaryDirectory() as root:
+            path, target = Path(root, "input.flac"), Path(root, "output.flac")
+            info = b"\x10\x00\x10\x00" + b"\x00"*6 + ((44100 << 44) | (1 << 41) | (15 << 36)).to_bytes(8,"big") + b"\x00"*16
+            path.write_bytes(b"fLaC\x80\x00\x00\x22" + info)
+            audio = FLAC(path)
+            audio["TITLE"] = ["Existing title"]
+            audio["LYRICS"] = ["Synthetic lyrics"]
+            audio.save()
+            track = dict(track, performer={"name":"Artist A"}, performers="Artist A, MainArtist - Artist B, FeaturedArtist", album={"title":"Release","artist":{"name":"Artist A & Artist B"}})
+            tag_flac(str(path), root, str(target), track, track["album"],
+                     tag_options={"no_track_title_tag":disable},
+                     tag_display_title=_track_metadata_display_title(track))
+            audio = FLAC(target)
+            self.assertEqual(audio["ARTIST"], ["Artist A","Artist B"])
+            self.assertEqual(audio["ALBUMARTIST"], ["Artist A & Artist B"])
+            self.assertEqual(audio["LYRICS"], ["Synthetic lyrics"])
+            return audio["TITLE"][0]
+
+    def test_remixer_in_separate_version_field(self):
+        self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Guest Artist Remix"}), "Synthetic Song (Guest Artist Remix)")
+
+    def test_other_versions_preserved(self):
+        for version in ("Extended Mix","Radio Edit","Original Mix","2024 Remaster","Live"):
+            with self.subTest(version=version):
+                self.assertEqual(self.write_title({"title":"Synthetic Song","version":version}), f"Synthetic Song ({version})")
+
+    def test_title_already_contains_version(self):
+        for title in ("Synthetic Song (Guest Artist Remix)","Synthetic Song [Guest Artist Remix]","Synthetic Song - Guest Artist Remix"):
+            with self.subTest(title=title):
+                self.assertEqual(self.write_title({"title":title,"version":"Guest Artist Remix"}), title)
+
+    def test_raw_title_preserved_and_no_extra_suffix(self):
+        self.assertEqual(self.write_title({"title":"Synthetic Song (2024 Remaster)"}), "Synthetic Song (2024 Remaster)")
+        self.assertEqual(self.write_title({"title":"Synthetic Song"}), "Synthetic Song")
+        self.assertEqual(self.write_title({"title":"Mixed Emotions","version":"Mix"}), "Mixed Emotions (Mix)")
+
+    def test_classical_work_prefix_preserved(self):
+        self.assertEqual(self.write_title({"title":"Movement","work":"Suite","version":"Live"}), "Suite: Movement (Live)")
+
+    def test_disabled_title_tag_preserves_existing(self):
+        self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")

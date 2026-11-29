@@ -188,27 +188,11 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.3\""
+        "__version__ = \"1.4.1+custom.8\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
         "GITHUB_RELEASE_REPO = \"\"  # Local builds are updated manually."
-      ],
-      [
-        "__version__ = \"1.4.1+custom.3\"",
-        "__version__ = \"1.4.1+custom.4\""
-      ],
-      [
-        "__version__ = \"1.4.1+custom.4\"",
-        "__version__ = \"1.4.1+custom.5\""
-      ],
-      [
-        "__version__ = \"1.4.1+custom.5\"",
-        "__version__ = \"1.4.1+custom.6\""
-      ],
-      [
-        "__version__ = \"1.4.1+custom.6\"",
-        "__version__ = \"1.4.1+custom.7\""
       ]
     ],
     "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
@@ -235,7 +219,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.107\","
+        "\"CFBundleVersion\": \"1.4.108\","
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -404,6 +388,14 @@
       [
         "        artist_ = qobuz_item.get(\"performer\", {}).get(\"name\")\n        audio[\"ARTIST\"] = artist_ or qobuz_album.get(\"artist\", {}).get(\"name\", \"\")",
         "        # Multiple Vorbis comments, not a delimiter-joined string.\n        audio[\"ARTIST\"] = track_artist_names(qobuz_item) or [\"Unknown Artist\"]"
+      ],
+      [
+        "def _format_copyright(s: str) -> str:",
+        "def _full_flac_title(track, fallback=None):\n    \"\"\"Preserve provider title, release version and classical work in FLAC TITLE.\"\"\"\n    title = track.get(\"title\") or fallback or \"\"\n    version = (track.get(\"version\") or \"\").strip()\n    if version:\n        low = title.rstrip().casefold()\n        v = version.casefold()\n        suffixes = (f\"({v})\", f\"[{v}]\", f\" - {v}\", f\": {v}\", f\" – {v}\")\n        if low != v and not low.endswith(suffixes):\n            title = f\"{title} ({version})\" if title else version\n    work = track.get(\"work\")\n    if work and not title.casefold().startswith(f\"{work}: \".casefold()):\n        title = f\"{work}: {title}\"\n    return title\n\n\ndef _format_copyright(s: str) -> str:"
+      ],
+      [
+        "        tit = (tag_display_title or \"\").strip()\n        audio[\"TITLE\"] = tit if tit else _get_title(qobuz_item)",
+        "        # FLAC must preserve the complete provider title, not a shortened display title.\n        audio[\"TITLE\"] = _full_flac_title(qobuz_item, tag_display_title)"
       ]
     ]
   },
