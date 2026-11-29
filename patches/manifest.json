@@ -19,7 +19,12 @@
     "qobuz_dl/gui/index.html": "1ff1ca55007f9097de1aabc1a4a617576a38d0e0",
     "qobuz_dl/db.py": "661888b41438cefc41a6ada9636d75958b2a649e",
     "qobuz_dl/core.py": "3ea1e5449c7448f7f8e2c37a3f9f035b92b391c0",
-    "qobuz_dl/routes/download_routes.py": "5c8b1bde5cab08e458f9525162eb6d3963f3439f"
+    "qobuz_dl/routes/download_routes.py": "5c8b1bde5cab08e458f9525162eb6d3963f3439f",
+    "qobuz_dl/gui/js/features/download/downloadStartPause.js": "04f4ad36db612e08e3083bd2361aaf0a8161583e",
+    "qobuz_dl/gui/js/features/settings/settingsForm.js": "2250a9c1eb73290069655e8e145cc2b0be4c11db",
+    "qobuz_dl/gui/js/features/settings/downloadOptionsAutosave.js": "ab0074709653ad2b8ac99414cff8684da30b0af7",
+    "qobuz_dl/gui/js/features/formatBuilder/formatTooltips.js": "be5b2c4b3f323dcaae24aa9ae83b6f93bbb2d8d6",
+    "qobuz_dl/gui/js/features/settings/coverArtMutex.js": "e1d423d95d7e7736b27efbe0449177e1d62aaac0"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -190,6 +195,10 @@
       [
         "__version__ = \"1.4.1+custom.3\"",
         "__version__ = \"1.4.1+custom.4\""
+      ],
+      [
+        "__version__ = \"1.4.1+custom.4\"",
+        "__version__ = \"1.4.1+custom.5\""
       ]
     ],
     "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
@@ -221,6 +230,10 @@
       [
         "\"CFBundleVersion\": \"1.4.103\",",
         "\"CFBundleVersion\": \"1.4.104\","
+      ],
+      [
+        "\"CFBundleVersion\": \"1.4.104\",",
+        "\"CFBundleVersion\": \"1.4.105\","
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -249,6 +262,18 @@
       [
         "    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\" />\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap\"\n        rel=\"stylesheet\" />\n",
         ""
+      ],
+      [
+        "data-tip=\"Ignore the local download history and re-download files even if they were previously downloaded.\">",
+        "data-tip=\"For the next download only. Requires confirmation before replacing existing destination files. Normal Download skips existing files.\">"
+      ],
+      [
+        "<input type=\"checkbox\" id=\"dl-no-db\" checked />",
+        "<input type=\"checkbox\" id=\"dl-no-db\" />"
+      ],
+      [
+        "                                    <div class=\"fmt-tooltip-title\">📁 Folder Format Variables</div>\n                                    <div class=\"fmt-vars-scroll\">\n                                        <table class=\"fmt-vars-table\">\n",
+        "                                    <div class=\"fmt-tooltip-title\">📁 Folder Format Variables</div>\n                                    <div class=\"fmt-vars-scroll\">\n                                        <table class=\"fmt-vars-table\">\n                                            <tr>\n                                                <td><code>{playlist}</code></td>\n                                                <td>Playlist name, once as a folder component. Example: {playlist} or Music/{playlist}. Without it, playlist folder is added automatically.</td>\n                                                <td class=\"fmt-example\">Chillout set</td>\n                                            </tr>\n"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -291,6 +316,48 @@
       [
         "                tmp = build_qobuz_from_config(cfg, overrides)\n                with client_lock:",
         "                tmp = build_qobuz_from_config(cfg, overrides)\n                tmp.redownload = data.get(\"redownload_confirmed\") is True\n                with client_lock:"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/download/downloadStartPause.js": [
+      [
+        "  function buildStartPayload(urls) {",
+        "  function buildStartPayload(urls, redownloadConfirmed = false) {"
+      ],
+      [
+        "      no_db: document.getElementById(\"dl-no-db\")?.checked,",
+        "      no_db: true,\n      redownload_confirmed: redownloadConfirmed,"
+      ],
+      [
+        "      try {\n        const res = await startDownload(buildStartPayload(urls));",
+        "      const force = document.getElementById(\"dl-no-db\");\n      const redownload = !!force?.checked;\n      if (redownload && !window.confirm(\"Redownload selected items? Existing files with the same destination names will be replaced after successful download and tagging. Cancel keeps all existing files.\")) {\n        if (force) force.checked = false;\n        return;\n      }\n      if (force) force.checked = false;\n      try {\n        const res = await startDownload(buildStartPayload(urls, redownload));"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/settings/settingsForm.js": [
+      [
+        "    setCheck(\"dl-no-db\", cfg.no_database === \"true\");",
+        "    setCheck(\"dl-no-db\", false); // Never restore a destructive one-shot action."
+      ],
+      [
+        "    setCheck(\"dl-embed-art\", cfg.embed_art === \"true\");",
+        "    setCheck(\"dl-embed-art\", cfg.no_cover !== \"true\" && (cfg.embed_art === \"true\" || cfg.og_cover === \"true\"));"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/settings/downloadOptionsAutosave.js": [
+      [
+        "        no_database: String(document.getElementById(\"dl-no-db\").checked),",
+        "        no_database: \"true\", // The GUI is destination-based; force is never persisted."
+      ]
+    ],
+    "qobuz_dl/gui/js/features/formatBuilder/formatTooltips.js": [
+      [
+        "  const formatExamples = {\n",
+        "  const formatExamples = {\n    \"{playlist}\": \"Chillout set\",\n"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/settings/coverArtMutex.js": [
+      [
+        "      if (ogCover.checked) noCover.checked = false;",
+        "      if (ogCover.checked) {\n        noCover.checked = false;\n        embedArt.checked = true;\n      }"
       ]
     ]
   },
