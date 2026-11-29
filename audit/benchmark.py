@@ -51,7 +51,7 @@ def playlist(n, root):
     return {"tracks":count, "pages":len(offsets)}
 
 def history(n, path):
-    with sqlite3.connect(path) as con:
+    with sqlite3.connect(path, cached_statements=0) as con:
         db._ensure_gui_download_history_table(con)
         con.executemany("INSERT INTO gui_download_history(audio_path, title, updated_at, history_seq) VALUES(?,?,?,?)",
                         ((db.GUI_PENDING_TRACK_PREFIX + str(i), f"Track {i}", float(i), i) for i in range(1,n+1)))
