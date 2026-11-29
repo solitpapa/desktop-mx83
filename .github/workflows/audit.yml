@@ -1,0 +1,140 @@
+name: R4 isolated audit
+on:
+  push:
+    branches: [audit-r4]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lang: python
+            sha: 1e7d6480d37634a2d3e205c59ae3ecf665e849ac1234f100f42376bc91b17d36
+          - lang: javascript
+            sha: 872a02eaa11b6ed6dac33796d1b964827d12ab93582db5479de579ea8f6a3539
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: peykc/qobuz-dl-gui
+          ref: 032c566ed61d2bb353a8d9bc7af24292f9dc0022
+          path: upstream
+          persist-credentials: false
+      - name: Apply exact R4 patch
+        run: |
+          python3 patches/apply.py upstream --check
+          python3 patches/apply.py upstream
+      - name: Obtain verified CodeQL bundle
+        env:
+          LANG_ID: ${{ matrix.lang }}
+          BUNDLE_SHA: ${{ matrix.sha }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/codeql.tar.zst"
+          curl --proto '=https' --fail --location --retry 2 -o "$archive" "https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-$LANG_ID-linux64.tar.zst"
+          printf '%s  %s\n' "$BUNDLE_SHA" "$archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/codeql-bundle"
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP/codeql-bundle"
+          echo "$RUNNER_TEMP/codeql-bundle/codeql" >> "$GITHUB_PATH"
+      - name: Analyze application source
+        env:
+          LANG_ID: ${{ matrix.lang }}
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          codeql version
+          codeql database create "$RUNNER_TEMP/db" --source-root=upstream/qobuz_dl --language="$LANG_ID" --build-mode=none --threads=2
+          codeql database analyze "$RUNNER_TEMP/db" "$LANG_ID-security-extended.qls" --format=sarifv2.1.0 --output="output/$LANG_ID.sarif" --threads=2 --ram=4096
+          python3 -c 'import json,sys,collections; x=json.load(open(sys.argv[1])); print("CodeQL findings:",collections.Counter(r.get("ruleId") for run in x["runs"] for r in run.get("results",[])))' "output/$LANG_ID.sarif"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r4-codeql-${{ matrix.lang }}
+          path: output/
+          retention-days: 7
+          if-no-files-found: error
+  profile:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: peykc/qobuz-dl-gui
+          ref: 032c566ed61d2bb353a8d9bc7af24292f9dc0022
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+          architecture: arm64
+      - name: Apply exact R4 patch
+        run: |
+          python patches/apply.py upstream --check
+          python patches/apply.py upstream
+      - name: Generate hash lock and verify registry artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          python audit/lock.py audit/r4-versions.txt output/requirements-r4-lock.txt
+          grep -E '^(pip|setuptools)==' output/requirements-r4-lock.txt > "$RUNNER_TEMP/bootstrap-lock.txt"
+          python -m venv "$RUNNER_TEMP/audit-venv"
+          source "$RUNNER_TEMP/audit-venv/bin/activate"
+          python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --no-deps -r "$RUNNER_TEMP/bootstrap-lock.txt"
+          python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --no-deps --no-build-isolation -r output/requirements-r4-lock.txt
+          python -m pip check
+          python -m pip_audit --strict
+          echo "$RUNNER_TEMP/audit-venv/bin" >> "$GITHUB_PATH"
+      - name: Profile real Python code with synthetic playlists
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          PYTHONPATH="$PWD/upstream" python audit/benchmark.py | tee output/benchmark.json
+          python audit/network_inventory.py upstream/qobuz_dl > output/network-inventory.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r4-profile-and-lock
+          path: output/
+          retention-days: 7
+          if-no-files-found: error
+  bandit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: peykc/qobuz-dl-gui
+          ref: 032c566ed61d2bb353a8d9bc7af24292f9dc0022
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Bandit report, not a bypass of the release audit
+        run: |
+          set -euo pipefail
+          python patches/apply.py upstream --check
+          python patches/apply.py upstream
+          python -m venv "$RUNNER_TEMP/bandit-venv"
+          source "$RUNNER_TEMP/bandit-venv/bin/activate"
+          python -m pip --isolated install --index-url https://pypi.org/simple "bandit==1.9.4"
+          mkdir -p output
+          python -m bandit -r upstream/qobuz_dl -f json -o output/bandit.json --exit-zero
+          python -c 'import json,collections; x=json.load(open("output/bandit.json")); print("Bandit findings by severity:",collections.Counter(r["issue_severity"] for r in x["results"])); assert not x["errors"], x["errors"]'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r4-bandit
+          path: output/
+          retention-days: 7
+          if-no-files-found: error
