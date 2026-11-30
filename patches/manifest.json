@@ -33,7 +33,8 @@
     "qobuz_dl/gui/style.css": "b606765b6283afdf3a20a628e14fff0409df919a",
     "qobuz_dl/utils.py": "d895352ae56715c88a5d5dfebb2793e33763d7e1",
     "qobuz_dl/services/qobuz_session.py": "9130bacfd2bd1ca2be6ca113ab9ff9dc1cfd9a7d",
-    "qobuz_dl/config_defaults.py": "d7214620396170e5427d02ac9f392cd9f28bc236"
+    "qobuz_dl/config_defaults.py": "d7214620396170e5427d02ac9f392cd9f28bc236",
+    "qobuz_dl/gui/app.js": "69e925bd6524265b402abe7f9dd95427df65dde9"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -180,6 +181,10 @@
       [
         "            if (stream_track_id or getattr(self, \"redownload\", False)) and os.path.isfile(missing_file):",
         "            if not exact_target and (stream_track_id or getattr(self, \"redownload\", False)) and os.path.isfile(missing_file):"
+      ],
+      [
+        "            dirn = (os.path.dirname(self.exact_redownload_path) if self.exact_redownload_path\n                    else os.path.join(self.path, sanitized_title))",
+        "            exact_path = getattr(self, \"exact_redownload_path\", \"\")\n            dirn = os.path.dirname(exact_path) if exact_path else os.path.join(self.path, sanitized_title)"
       ]
     ],
     "qobuz_dl/routes/auth_routes.py": [
@@ -263,7 +268,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.11\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.12\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -294,7 +299,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.111\","
+        "\"CFBundleVersion\": \"1.4.112\","
       ],
       [
         "    binaries=[],",
@@ -350,7 +355,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R11</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R12</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -359,6 +364,10 @@
       [
         "                                        Fix FLAC MD5\n                                    </label>",
         "                                        Fix FLAC MD5\n                                    </label>\n                                    <label class=\"toggle-label\" data-tip=\"Verify decoded FLAC frames and stored audio MD5 when present, before publishing. Does not change audio or tags.\">\n                                        <span class=\"toggle-switch\">\n                                            <input type=\"checkbox\" id=\"dl-verify-flac\" checked />\n                                            <span class=\"toggle-knob\"></span>\n                                        </span>\n                                        Verify FLAC Integrity\n                                    </label>"
+      ],
+      [
+        "                    <div class=\"track-status-list\" id=\"dl-track-status\"></div>",
+        "                    <div class=\"integrity-toolbar\">\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                        <span id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></span>\n                    </div>\n                    <div class=\"track-status-list\" id=\"dl-track-status\"></div>"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -437,6 +446,10 @@
       [
         "                tmp.redownload = data.get(\"redownload_confirmed\") is True",
         "                tmp.redownload = data.get(\"redownload_confirmed\") is True\n                tmp.exact_redownload_path = exact_path"
+      ],
+      [
+        "        return jsonify(ok=True, scan=dict(scan), items=db.list_flac_integrity())",
+        "        if request.args.get(\"progress\") == \"1\":\n            return jsonify(ok=True, scan=dict(scan))\n        return jsonify(ok=True, scan=dict(scan), items=db.list_flac_integrity())"
       ]
     ],
     "qobuz_dl/gui/js/features/download/downloadStartPause.js": [
@@ -491,6 +504,38 @@
       [
         "      fix_md5s: document.getElementById(\"dl-fix-md5s\")?.checked,",
         "      fix_md5s: document.getElementById(\"dl-fix-md5s\")?.checked,\n      verify_flac_integrity: document.getElementById(\"dl-verify-flac\")?.checked !== false,"
+      ],
+      [
+        "    async function runStart(redownload = false) {",
+        "    async function runStart(redownload = false, historyPath = \"\", historyId = \"\") {"
+      ],
+      [
+        "      const urls = collectUrls();\n      if (!urls) {",
+        "      const urls = historyPath ? \"https://play.qobuz.com/track/\" + historyId : collectUrls();\n      if (!urls) {"
+      ],
+      [
+        "      if (redownload && !window.confirm(\"Redownload selected items? Existing files with the same destination names will be replaced after successful download and tagging. Cancel keeps all existing files.\")) return;",
+        "      if (redownload && !window.confirm(historyPath ? \"Redownload this track to its original location?\\n\" + historyPath + \"\\nThe original is replaced only after successful validation.\" : \"Redownload selected items? Existing files with the same destination names will be replaced after successful download and tagging. Cancel keeps all existing files.\")) return;"
+      ],
+      [
+        "        const res = await startDownload(buildStartPayload(urls, redownload));",
+        "        const payload = buildStartPayload(urls, redownload);\n        if (historyPath) payload.history_redownload_path = historyPath;\n        const res = await startDownload(payload);"
+      ],
+      [
+        "          reportStartFailure(\n            (data && data.error) || \"Could not start download.\",\n          );",
+        "          const message = (data && data.error) || \"Could not start download.\";\n          if (historyPath) window.alert(message);\n          else reportStartFailure(message);"
+      ],
+      [
+        "        const trackTotal =\n          typeof deps.calcProgressDenominatorFromQueue",
+        "        const trackTotal = historyPath ? 1 :\n          typeof deps.calcProgressDenominatorFromQueue"
+      ],
+      [
+        "        queueIssues()?.clearPurchaseIssues();\n        queueIssues()?.hideQueueStartFeedback?.();\n        markQueueCardsPending();",
+        "        if (!historyPath) {\n          queueIssues()?.clearPurchaseIssues();\n          queueIssues()?.hideQueueStartFeedback?.();\n          markQueueCardsPending();\n        }"
+      ],
+      [
+        "        reportStartFailure(\n          (e && e.message) || \"Network error while starting download.\",\n        );",
+        "        const message = (e && e.message) || \"Network error while starting download.\";\n        if (historyPath) window.alert(message);\n        else reportStartFailure(message);"
       ]
     ],
     "qobuz_dl/gui/js/features/settings/settingsForm.js": [
@@ -599,6 +644,10 @@
       [
         "/* Completed card | green flash before auto-removal */\n.queue-card.dl-done {\n    opacity: 1;\n    border-color: var(--success);\n    background: var(--success-dim);\n    animation: dl-done-fade 1.4s ease forwards;\n}\n\n@keyframes dl-done-fade {\n    0% {\n        opacity: 1;\n    }\n\n    60% {\n        opacity: 1;\n    }\n\n    100% {\n        opacity: 0;\n        transform: translateY(-4px);\n    }\n}",
         "/* Completed card | retained visibly until the user removes it */\n.queue-card.dl-done {\n    opacity: 1;\n    border-color: var(--success);\n    background: var(--success-dim);\n    animation: none;\n}"
+      ],
+      [
+        "/* Completed card | retained visibly until the user removes it */",
+        ".integrity-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; }\n#dl-integrity-summary { font-size:12px; opacity:.85; }\n.flac-integrity-chip { font-size:11px; white-space:nowrap; padding:3px 6px; border-radius:4px; background:rgba(127,127,127,.15); }\n.flac-integrity-chip[data-integrity=\"md5-and-stream\"] { color:#3dbb75; }\n.flac-integrity-chip[data-integrity=\"stream-only\"] { color:#c99638; }\n.flac-integrity-chip[data-integrity=\"integrity-failed\"], .flac-integrity-chip[data-integrity=\"verification-error\"], .flac-integrity-chip[data-integrity=\"redownload-failed\"] { color:#ee7777; }\n.history-redownload-track { font-size:18px; cursor:pointer; }\n/* Completed card | retained visibly until the user removes it */"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -637,6 +686,16 @@
       [
         "    defaults[\"fix_md5s\"] = \"false\"",
         "    defaults[\"fix_md5s\"] = \"false\"\n    defaults[\"verify_flac_integrity\"] = \"true\""
+      ]
+    ],
+    "qobuz_dl/gui/app.js": [
+      [
+        "  function _dispatchDownloadStatusEvent(ev) {\n    const status = _downloadStatusHost;",
+        "  const integrityLabels = {\n    \"md5-and-stream\": \"FLAC Verified\", \"stream-only\": \"MD5 Unavailable\",\n    \"integrity-failed\": \"Integrity Failed\", \"not-verified\": \"Not Verified\",\n    \"verification-error\": \"Verification Error\", \"redownload-failed\": \"Redownload Failed\",\n  };\n  let integrityRefreshSequence = 0;\n  let integrityScanPolling = false;\n  function applyIntegrityRows(items) {\n    const byPath = new Map(items.map(row => [row.audio_path, row]));\n    const byId = new Map();\n    for (const row of items) {\n      if (!row.track_id) continue;\n      byId.set(row.track_id, byId.has(row.track_id) ? null : row);\n    }\n    const cardCounts = new Map();\n    for (const c of _trackStatusMap.values()) {\n      if (c.dataset.slotTrackId) cardCounts.set(c.dataset.slotTrackId, (cardCounts.get(c.dataset.slotTrackId) || 0) + 1);\n    }\n    let unknown = 0;\n    for (const card of _trackStatusMap.values()) {\n      const tags = card.querySelector(\".track-status-tags\");\n      if (!tags) continue;\n      const path = String(card.dataset.audioPath || \"\");\n      const sid = String(card.dataset.slotTrackId || \"\");\n      const originalFlac = /\\.flac$/i.test(path) && card.dataset.resolvedBy !== \"search\" &&\n        card.dataset.attachSearchEligible !== \"1\" && /^[0-9]{1,20}$/.test(sid);\n      let row = byPath.get(path);\n      if (!row && !/\\.flac$/i.test(path) && cardCounts.get(sid) === 1) row = byId.get(sid);\n      let chip = tags.querySelector(\".flac-integrity-chip\");\n      if (!row && !/\\.flac$/i.test(path)) { chip?.remove(); }\n      else {\n        if (!chip) { chip = document.createElement(\"span\"); chip.className = \"flac-integrity-chip\"; tags.appendChild(chip); }\n        const fileStatus = row?.file_status || \"not-verified\";\n        if (!row) unknown++;\n        const attempt = row?.attempt_status;\n        const failedAttempt = [\"integrity-failed\", \"verification-error\", \"redownload-failed\"].includes(attempt);\n        chip.textContent = failedAttempt ? integrityLabels[attempt] + (row.previous_kept ? \" · Original kept\" : \"\") : (integrityLabels[fileStatus] || \"Not Verified\");\n        chip.dataset.integrity = failedAttempt ? attempt : fileStatus;\n        chip.title = \"Last file check: \" + (integrityLabels[fileStatus] || \"Not Verified\") +\n          (row?.file_checked_at ? \" · \" + row.file_checked_at + \" UTC\" : \"\") +\n          (failedAttempt ? \"\\nLast download attempt: \" + (row.detail || integrityLabels[attempt]) : \"\");\n      }\n      let redo = tags.querySelector(\".history-redownload-track\");\n      if (!originalFlac) { redo?.remove(); continue; }\n      if (!redo) {\n        redo = document.createElement(\"button\");\n        redo.type = \"button\";\n        redo.className = \"track-dl-btn history-redownload-track\";\n        redo.textContent = \"↻\";\n        redo.title = \"Redownload this FLAC in its original folder\";\n        redo.setAttribute(\"aria-label\", \"Redownload this track\");\n        redo.addEventListener(\"click\", event => {\n          event.preventDefault();\n          event.stopPropagation();\n          if (window.isDownloading) return;\n          const currentPath = String(card.dataset.audioPath || \"\");\n          const currentId = String(card.dataset.slotTrackId || \"\");\n          if (!/\\.flac$/i.test(currentPath) || !/^[0-9]{1,20}$/.test(currentId)) return;\n          void _downloadStartPauseHost?.runStart(true, currentPath, currentId);\n        });\n        tags.appendChild(redo);\n      }\n    }\n    const counts = {};\n    let failedAttempts = 0;\n    for (const row of items) {\n      counts[row.file_status] = (counts[row.file_status] || 0) + 1;\n      if ([\"integrity-failed\", \"verification-error\", \"redownload-failed\"].includes(row.attempt_status)) failedAttempts++;\n    }\n    const summary = document.getElementById(\"dl-integrity-summary\");\n    if (summary) summary.textContent = \"Last checks: \" + (counts[\"md5-and-stream\"] || 0) +\n      \" verified · \" + (counts[\"stream-only\"] || 0) + \" no MD5 · \" +\n      (counts[\"integrity-failed\"] || 0) + \" damaged · \" + (counts[\"verification-error\"] || 0) +\n      \" check errors · \" + ((counts[\"not-verified\"] || 0) + unknown) +\n      \" not verified · \" + failedAttempts + \" failed download attempts\";\n  }\n  async function refreshIntegrity() {\n    const seq = ++integrityRefreshSequence;\n    try {\n      const {data} = await api.getJson(\"/api/flac-integrity\");\n      if (seq !== integrityRefreshSequence || !data.ok) return;\n      applyIntegrityRows(data.items || []);\n      if (data.scan?.active && !integrityScanPolling) void pollIntegrityScan();\n    } catch (e) {\n      const summary = document.getElementById(\"dl-integrity-summary\");\n      if (summary && seq === integrityRefreshSequence) summary.textContent = \"Integrity results unavailable\";\n    }\n  }\n  async function pollIntegrityScan() {\n    if (integrityScanPolling) return;\n    integrityScanPolling = true;\n    const btn = document.getElementById(\"dl-verify-existing\");\n    const summary = document.getElementById(\"dl-integrity-summary\");\n    if (btn) btn.disabled = true;\n    try {\n      for (;;) {\n        const {data} = await api.getJson(\"/api/flac-integrity?progress=1\");\n        if (!data.ok) throw Error(data.error || \"Verification status unavailable\");\n        if (summary) summary.textContent = \"Checking existing files: \" + data.scan.checked;\n        if (!data.scan.active) {\n          if (data.scan.error) window.alert(\"Verification stopped: \" + data.scan.error);\n          break;\n        }\n        await new Promise(resolve => setTimeout(resolve, 1500));\n      }\n    } catch(e) { if (summary) summary.textContent = e.message; }\n    finally { integrityScanPolling = false; if (btn) btn.disabled = false; }\n    await refreshIntegrity();\n  }\n  function bindIntegrityToolbar() {\n    const btn = document.getElementById(\"dl-verify-existing\");\n    btn?.addEventListener(\"click\", async () => {\n      if (btn.disabled || window.isDownloading || !window.confirm(\"Verify FLAC files in the configured download folder and its subfolders? No files will be modified or downloaded.\")) return;\n      btn.disabled = true;\n      try {\n        const {data} = await api.postJson(\"/api/flac-integrity/scan\", {});\n        if (!data.ok) throw Error(data.error || \"Could not start verification\");\n        await pollIntegrityScan();\n      } catch(e) { window.alert(e.message); }\n      finally { btn.disabled = false; }\n    });\n    const exp = document.getElementById(\"dl-export-integrity\");\n    exp?.addEventListener(\"click\", async () => {\n      if (exp.disabled) return;\n      exp.disabled = true;\n      try {\n        const {data} = await api.postJson(\"/api/flac-integrity/export\", {});\n        if (!data.ok) throw Error(data.error || \"Could not export report\");\n        window.alert(\"Integrity report saved:\\n\" + data.path);\n      } catch(e) { window.alert(e.message); }\n      finally { exp.disabled = false; }\n    });\n  }\n\n  function _dispatchDownloadStatusEvent(ev) {\n    if (ev.type === \"dl_complete\") void refreshIntegrity();\n    const status = _downloadStatusHost;"
+      ],
+      [
+        "    const _downloadInitReady = initDownload();\n    QG.features.search.init();",
+        "    const _downloadInitReady = initDownload();\n    bindIntegrityToolbar();\n    Promise.resolve(_downloadInitReady).then(() => refreshIntegrity());\n    QG.features.search.init();"
       ]
     ]
   },
