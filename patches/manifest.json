@@ -30,7 +30,9 @@
     "qobuz_dl/gui/js/features/queue/queueInternals.js": "9519c3a6d9ae18ace018a3e30fe61debbdb8d1e5",
     "qobuz_dl/gui/js/features/download/downloadStatusHandler.js": "a425dcb7b3b2021624c9705d2c7471ac38a9eec9",
     "qobuz_dl/gui/js/features/download/queueIssueBadges.js": "94447e2cfbad230e3732961759ae049d26d13bf3",
-    "qobuz_dl/gui/style.css": "b606765b6283afdf3a20a628e14fff0409df919a"
+    "qobuz_dl/gui/style.css": "b606765b6283afdf3a20a628e14fff0409df919a",
+    "qobuz_dl/utils.py": "d895352ae56715c88a5d5dfebb2793e33763d7e1",
+    "qobuz_dl/services/qobuz_session.py": "9130bacfd2bd1ca2be6ca113ab9ff9dc1cfd9a7d"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -121,6 +123,10 @@
       [
         "    fetch_url = url.replace(\"_600.\", \"_org.\") if og_quality else url\n    try:\n        tqdm_download(\n            fetch_url,\n            extra_file,\n            extra,\n            cancel_event=cancel_event,\n        )\n    except Exception as exc:\n        logger.debug(\"Skipping optional extra %s: %s\", extra, exc)\n",
         "    fetch_url = url.replace(\"_600.\", \"_org.\") if og_quality else url\n    for candidate in dict.fromkeys((fetch_url, url)):\n        if cancel_event and cancel_event.is_set():\n            return\n        try:\n            tqdm_download(candidate, extra_file, extra, cancel_event=cancel_event)\n            if os.path.isfile(extra_file) and os.path.getsize(extra_file) > 0:\n                return\n        except Exception as exc:\n            logger.debug(\"Optional extra %s unavailable: %s\", extra, type(exc).__name__)\n        if os.path.isfile(extra_file):\n            os.remove(extra_file)\n"
+      ],
+      [
+        "                if getattr(self, \"redownload\", False) and os.path.isfile(final_file):",
+        "                if (getattr(self, \"redownload\", False) and os.path.isfile(final_file)) or (not tag_mp3 and self.tag_options.get(\"verify_flac_integrity\", False)):"
       ]
     ],
     "qobuz_dl/routes/auth_routes.py": [
@@ -320,6 +326,14 @@
       [
         "                    new_path,\n                )\n                if self.cancel_event",
         "                    new_path,\n                    **({\"folder_format_override\": track_folder} if track_folder is not None else {}),\n                )\n                if self.cancel_event"
+      ],
+      [
+        "        convert_to_alac=False,\n    ):",
+        "        convert_to_alac=False,\n        verify_flac_integrity=False,\n    ):"
+      ],
+      [
+        "            \"fix_md5s\": self.fix_md5s,",
+        "            \"fix_md5s\": self.fix_md5s,\n            \"verify_flac_integrity\": bool(verify_flac_integrity),"
       ]
     ],
     "qobuz_dl/routes/download_routes.py": [
@@ -330,6 +344,10 @@
       [
         "                tmp = build_qobuz_from_config(cfg, overrides)\n                with client_lock:",
         "                tmp = build_qobuz_from_config(cfg, overrides)\n                tmp.redownload = data.get(\"redownload_confirmed\") is True\n                with client_lock:"
+      ],
+      [
+        "        \"fix_md5s\": data.get(\"fix_md5s\", False),",
+        "        \"fix_md5s\": data.get(\"fix_md5s\", False),\n        \"verify_flac_integrity\": data.get(\"verify_flac_integrity\", True),"
       ]
     ],
     "qobuz_dl/gui/js/features/download/downloadStartPause.js": [
@@ -436,6 +454,18 @@
       [
         "        tit = (tag_display_title or \"\").strip()\n        audio[\"TITLE\"] = tit if tit else _get_title(qobuz_item)",
         "        # FLAC must preserve the complete provider title, not a shortened display title.\n        audio[\"TITLE\"] = _full_flac_title(qobuz_item, tag_display_title)"
+      ],
+      [
+        "from qobuz_dl.utils import flac_fix_md5s, get_album_artist",
+        "from qobuz_dl.utils import flac_fix_md5s, get_album_artist, verify_flac_integrity"
+      ],
+      [
+        "    \"fix_md5s\": False,",
+        "    \"fix_md5s\": False,\n    \"verify_flac_integrity\": False,"
+      ],
+      [
+        "    audio.save()\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)",
+        "    audio.save()\n    if options[\"verify_flac_integrity\"]:\n        verify_flac_integrity(filename)\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)"
       ]
     ],
     "qobuz_dl/gui/js/features/queue/queueInternals.js": [
@@ -460,6 +490,26 @@
       [
         "/* Completed card | green flash before auto-removal */\n.queue-card.dl-done {\n    opacity: 1;\n    border-color: var(--success);\n    background: var(--success-dim);\n    animation: dl-done-fade 1.4s ease forwards;\n}\n\n@keyframes dl-done-fade {\n    0% {\n        opacity: 1;\n    }\n\n    60% {\n        opacity: 1;\n    }\n\n    100% {\n        opacity: 0;\n        transform: translateY(-4px);\n    }\n}",
         "/* Completed card | retained visibly until the user removes it */\n.queue-card.dl-done {\n    opacity: 1;\n    border-color: var(--success);\n    background: var(--success-dim);\n    animation: none;\n}"
+      ]
+    ],
+    "qobuz_dl/utils.py": [
+      [
+        "import subprocess\n",
+        "import subprocess\nimport shutil\nimport sys\nfrom pathlib import Path\n"
+      ],
+      [
+        "def flac_fix_md5s(flac_file_path: str) -> bool:",
+        "def flac_verifier_binary():\n    \"\"\"Frozen builds use only their packaged verifier, never a PATH replacement.\"\"\"\n    if getattr(sys, \"frozen\", False):\n        candidate = Path(sys._MEIPASS) / \"qobuz_dl\" / \"_tools\" / \"flac\"\n        return str(candidate) if candidate.is_file() and os.access(candidate, os.X_OK) else None\n    candidate = Path(__file__).resolve().parent / \"_tools\" / \"flac\"\n    if candidate.is_file() and os.access(candidate, os.X_OK):\n        return str(candidate)\n    return shutil.which(\"flac\")\n\n\ndef verify_flac_integrity(path):\n    \"\"\"Read-only reference decoder check. Never synthesize a missing MD5.\"\"\"\n    binary = flac_verifier_binary()\n    if not binary:\n        raise OSError(\"FLAC integrity verifier unavailable\")\n    path = str(Path(path).resolve(strict=True))\n    audio = FLAC(path)\n    try:\n        result = subprocess.run(\n            [binary, \"--test\", \"--silent\", \"--\", path],\n            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,\n            stderr=subprocess.PIPE, timeout=300, check=False,\n        )\n    except (OSError, subprocess.TimeoutExpired) as exc:\n        raise OSError(\"FLAC integrity verification could not complete\") from exc\n    if result.returncode:\n        raise ValueError(\"FLAC integrity verification failed (stream or audio MD5)\")\n    if not audio.info.md5_signature:\n        logger.warning(\"FLAC stream verified; stored audio MD5 absent\")\n        return \"stream-only\"\n    logger.info(\"FLAC integrity verified (stream and stored audio MD5)\")\n    return \"md5-and-stream\"\n\n\ndef flac_fix_md5s(flac_file_path: str) -> bool:"
+      ]
+    ],
+    "qobuz_dl/services/qobuz_session.py": [
+      [
+        "    multiple_disc_prefix = o.get(\"multiple_disc_prefix\") or cfg.get(",
+        "    verify_flac_integrity = as_bool(\n        o.get(\"verify_flac_integrity\"), cfg.getboolean(\"DEFAULT\", \"verify_flac_integrity\", fallback=True)\n    )\n    multiple_disc_prefix = o.get(\"multiple_disc_prefix\") or cfg.get("
+      ],
+      [
+        "        fix_md5s=fix_md5s,",
+        "        fix_md5s=fix_md5s,\n        verify_flac_integrity=verify_flac_integrity,"
       ]
     ]
   },
