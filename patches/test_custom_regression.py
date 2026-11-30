@@ -293,13 +293,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR14VersionTests(unittest.TestCase):
+class CustomR15VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.14")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R14")
+        self.assertEqual(__version__, "1.4.1+custom.15")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R15")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -523,3 +523,52 @@ class CustomR14DurationTests(unittest.TestCase):
             self.assertFalse(transfer.exists())
             self.assertFalse(list(Path(root).glob(".md5-*")))
             self.assertFalse(Path(root, ".01.flac").exists())
+
+
+class CustomR15CollectionTests(unittest.TestCase):
+    def test_collection_metadata_only_and_paging(self):
+        from qobuz_dl.routes.search_routes import _collection_page
+        raw={"playlists":{"total":3,"items":[{"id":123,"name":"Mix","tracks_count":5000,"user_auth_token":"SECRET"},{"id":"https://evil.invalid","name":"Unsafe"}]}}
+        page=_collection_page(raw,"playlists",0,2)
+        self.assertEqual(page["items"],[{"id":"123","type":"playlist","title":"Mix","artist":"","tracks_count":5000}])
+        self.assertEqual(page["next_offset"],2)
+        self.assertTrue(page["has_more"])
+        self.assertNotIn("SECRET",str(page))
+        self.assertFalse(_collection_page({"tracks":{"items":[]}},"tracks",50,50)["has_more"])
+
+    def test_collection_route_read_only_and_validation(self):
+        from unittest.mock import MagicMock
+        from qobuz_dl.routes.search_routes import register_search_routes
+        q=MagicMock()
+        q.client.get_user_playlists.return_value={"playlists":{"total":1,"items":[{"id":1,"name":"Test"}]}}
+        q.client.api_call.return_value={"tracks":{"total":1,"items":[{"id":2,"title":"Track"}]}}
+        q.client.get_favorite_tracks.return_value={"tracks":{"items":[{"id":3,"title":"Favorite"}]}}
+        app=Flask(__name__)
+        register_search_routes(app,get_qobuz=lambda:q)
+        c=app.test_client()
+        self.assertEqual(c.get("/api/my-collection").json["items"][0]["id"],"1")
+        q.client.get_user_playlists.assert_called_once_with(50,0)
+        self.assertEqual(c.get("/api/my-collection?kind=tracks&playlist_id=1&offset=50").json["items"][0]["id"],"2")
+        q.client.api_call.assert_called_once_with("playlist/get",id="1",offset=50,limit=50)
+        self.assertEqual(c.get("/api/my-collection?kind=tracks").json["items"][0]["id"],"3")
+        self.assertEqual(c.get("/api/my-collection?kind=invalid").status_code,400)
+        self.assertEqual(c.get("/api/my-collection?kind=tracks&playlist_id=bad").status_code,400)
+        self.assertEqual(c.post("/api/my-collection",json={}).status_code,405)
+        q.client.get_user_playlists.side_effect=RuntimeError("SECRET")
+        res=c.get("/api/my-collection")
+        self.assertEqual(res.status_code,502)
+        self.assertNotIn("SECRET",res.get_data(as_text=True))
+
+    def test_collection_all_categories(self):
+        from unittest.mock import MagicMock
+        from qobuz_dl.routes.search_routes import register_search_routes
+        q=MagicMock()
+        q.client.get_favorite_albums.return_value={"albums":{"items":[{"id":"abc123","title":"Album"}]}}
+        q.client.get_favorite_artists.return_value={"artists":{"items":[{"id":7,"name":"Artist"}]}}
+        app=Flask(__name__)
+        register_search_routes(app,get_qobuz=lambda:q)
+        c=app.test_client()
+        self.assertEqual(c.get("/api/my-collection?kind=albums").json["items"][0]["id"],"abc123")
+        self.assertEqual(c.get("/api/my-collection?kind=artists").json["items"][0]["type"],"artist")
+        q.client.get_favorite_albums.assert_called_once_with(0,50)
+        q.client.get_favorite_artists.assert_called_once_with(0,50)

@@ -36,7 +36,9 @@
     "qobuz_dl/config_defaults.py": "d7214620396170e5427d02ac9f392cd9f28bc236",
     "qobuz_dl/gui/app.js": "69e925bd6524265b402abe7f9dd95427df65dde9",
     "qobuz_dl/gui/js/features/history/historyFilters.js": "17cef1db471b675fc1f9dca0855e116be559ab3b",
-    "tests/test_downloader_features.py": "13dac6583e5ce7a55eb229b4577da1ada95f3e58"
+    "tests/test_downloader_features.py": "13dac6583e5ce7a55eb229b4577da1ada95f3e58",
+    "qobuz_dl/qopy.py": "a501779a4a5c47334a6cd5580d6d404bb0e599e2",
+    "qobuz_dl/routes/search_routes.py": "5dc11af6bb3136ee7db7530ab9987eafb2664d7c"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -294,7 +296,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.14\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.15\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -325,7 +327,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.114\","
+        "\"CFBundleVersion\": \"1.4.115\","
       ],
       [
         "    binaries=[],",
@@ -381,7 +383,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R14</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R15</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -406,6 +408,10 @@
       [
         "                        <div class=\"settings-danger\">",
         "                        <div class=\"settings-section integrity-settings\">\n                            <span class=\"settings-section-label\">FLAC Integrity</span>\n                            <button type=\"button\" class=\"btn-secondary btn-full\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                            <button type=\"button\" class=\"btn-secondary btn-full\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                            <p class=\"settings-hint\" id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></p>\n                        </div>\n                        <div class=\"settings-danger\">"
+      ],
+      [
+        "                <div class=\"sidebar-results-scroll\">\n                    <div id=\"search-results-container\"",
+        "                <div class=\"sidebar-results-scroll\">\n                    <details class=\"card collection-card\" id=\"my-collection\">\n                        <summary>My Collection</summary>\n                        <div class=\"collection-controls\">\n                            <select id=\"collection-kind\" aria-label=\"Collection category\">\n                                <option value=\"playlists\">My Playlists</option>\n                                <option value=\"tracks\">Favorite Tracks</option>\n                                <option value=\"albums\">Favorite Albums</option>\n                                <option value=\"artists\">Favorite Artists</option>\n                            </select>\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"collection-refresh\">Refresh</button>\n                        </div>\n                        <input type=\"search\" id=\"collection-search\" class=\"search-input\" placeholder=\"Filter loaded items…\" aria-label=\"Filter loaded collection items\">\n                        <button type=\"button\" class=\"btn-secondary btn-sm hidden\" id=\"collection-back\">← Back to playlists</button>\n                        <div id=\"collection-status\" role=\"status\" aria-live=\"polite\"></div>\n                        <div id=\"collection-items\"></div>\n                        <button type=\"button\" class=\"btn-secondary btn-sm hidden\" id=\"collection-more\">Load more</button>\n                    </details>\n                    <div id=\"search-results-container\""
       ]
     ],
     "qobuz_dl/db.py": [
@@ -602,6 +608,30 @@
       [
         "        reportStartFailure(\n          (e && e.message) || \"Network error while starting download.\",\n        );",
         "        const message = (e && e.message) || \"Network error while starting download.\";\n        if (historyPath) window.alert(message);\n        else reportStartFailure(message);"
+      ],
+      [
+        "    async function runStart(redownload = false, historyPath = \"\", historyId = \"\") {",
+        "    async function runStart(redownload = false, historyPath = \"\", historyId = \"\", selectedUrl = \"\", selectedCount = 0) {"
+      ],
+      [
+        "      const urls = historyPath ? \"https://play.qobuz.com/track/\" + historyId : collectUrls();",
+        "      if (selectedUrl && !/^https:\\/\\/play\\.qobuz\\.com\\/(playlist|album|track)\\/[A-Za-z0-9_-]{1,80}$/.test(selectedUrl)) return;\n      const urls = selectedUrl || (historyPath ? \"https://play.qobuz.com/track/\" + historyId : collectUrls());"
+      ],
+      [
+        "          if (historyPath) window.alert(message);",
+        "          if (historyPath || selectedUrl) window.alert(message);"
+      ],
+      [
+        "        const trackTotal = historyPath ? 1 :",
+        "        const trackTotal = selectedUrl ? (selectedCount || data.queued) : historyPath ? 1 :"
+      ],
+      [
+        "        if (!historyPath) {\n          queueIssues()?.clearPurchaseIssues();",
+        "        if (!historyPath && !selectedUrl) {\n          queueIssues()?.clearPurchaseIssues();"
+      ],
+      [
+        "        if (historyPath) window.alert(message);",
+        "        if (historyPath || selectedUrl) window.alert(message);"
       ]
     ],
     "qobuz_dl/gui/js/features/settings/settingsForm.js": [
@@ -700,6 +730,10 @@
       [
         "    addBtn.addEventListener(\"click\", addFromInput);",
         "    const clearBtn = document.getElementById(\"dl-clear-links\");\n    clearBtn?.addEventListener(\"click\", () => {\n      const state = document.getElementById(\"dl-btn\")?.dataset.state;\n      if (_guiQueueRestoring || clearBtn.disabled || window.isDownloading || state === \"downloading\" || state === \"pausing\") return;\n      const ta = document.getElementById(\"dl-urls\");\n      if (!_urlQueue.length && !ta?.value.trim() && !input.value.trim()) return;\n      if (!window.confirm(\"Clear all links? Downloaded files, download history and settings will not be changed.\")) return;\n      _urlQueue.length = 0;\n      input.value = \"\";\n      document.getElementById(\"dl-queue\")?.querySelectorAll(\".queue-card\").forEach(c => c.remove());\n      _syncHiddenTextarea();\n    });\n\n    addBtn.addEventListener(\"click\", addFromInput);"
+      ],
+      [
+        "      addUrlToQueue: _addUrlToQueue,",
+        "      addUrlToQueue: _addUrlToQueue,\n      addCollectionUrl(url) {\n        if (!_textMode) return _addUrlToQueue(url);\n        const ta = document.getElementById(\"dl-urls\");\n        const lines = ta.value.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);\n        if (!lines.includes(url)) {\n          ta.value = [...lines, url].join(\"\\n\");\n          if (window._updateQueueBadge) window._updateQueueBadge();\n          syncSearchHi();\n          _schedulePersistGuiQueueState();\n        }\n      },"
       ]
     ],
     "qobuz_dl/gui/js/features/download/downloadStatusHandler.js": [
@@ -750,6 +784,10 @@
       [
         ".integrity-tools { flex: 0 0 auto; border-bottom: 1px solid var(--border); min-width: 0; }\n.integrity-tools > summary { cursor:pointer; padding:5px 12px; font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.integrity-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 12px 8px; }\n#dl-integrity-summary { font-size:11px; opacity:.85; margin-left:6px; }",
         ".integrity-settings { display:flex; flex-direction:column; gap:6px; }\n#dl-integrity-summary { font-size:11px; opacity:.85; overflow-wrap:anywhere; }"
+      ],
+      [
+        ".sidebar-results-scroll {\n    flex: 1;",
+        ".collection-card { margin-bottom:12px; }\n.collection-card > summary { cursor:pointer; font-weight:600; }\n.collection-controls { display:flex; gap:6px; margin:9px 0; align-items:center; }\n.collection-controls select { min-width:0; flex:1; }\n#collection-search { width:100%; min-width:0; box-sizing:border-box; }\n#collection-status { font-size:11px; color:var(--text-muted); padding:6px 0; overflow-wrap:anywhere; }\n.collection-item { border-top:1px solid var(--border-light); padding:8px 0; }\n.collection-title { font-weight:600; font-size:13px; overflow-wrap:anywhere; }\n.collection-info { font-size:11px; color:var(--text-muted); }\n.collection-actions { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }\n#collection-more,#collection-back { margin:6px 0; }\n.sidebar-results-scroll {\n    flex: 1;"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -874,6 +912,14 @@
       [
         "        getDbItemByKey: _getHistoryDbMap,\n        getOrderAll: () => _tsOrderAll,",
         "        getDbItemByKey: _getHistoryDbMap,\n        hasIntegrityError: (row, card) => integrityErrorPaths.has(String(row?.audio_path || \"\")) ||\n          integrityErrorPaths.has(String(card?.dataset.audioPath || \"\")) ||\n          Boolean(card?.querySelector(\".flac-integrity-chip\")),\n        getOrderAll: () => _tsOrderAll,"
+      ],
+      [
+        "  // ── Init ─────────────────────────────────────────────────\n  async function init() {",
+        "  // My Collection is read-only and loaded only by an explicit user action.\n  function collectionUrl(item) {\n    if (![\"playlist\", \"album\", \"track\", \"artist\"].includes(item.type) ||\n        !/^[A-Za-z0-9_-]{1,80}$/.test(String(item.id))) return \"\";\n    return \"https://play.qobuz.com/\" + item.type + \"/\" + item.id;\n  }\n\n  function bindMyCollection(ready) {\n    const panel = document.getElementById(\"my-collection\");\n    if (!panel) return;\n    const kind = document.getElementById(\"collection-kind\");\n    const status = document.getElementById(\"collection-status\");\n    const list = document.getElementById(\"collection-items\");\n    const filter = document.getElementById(\"collection-search\");\n    const more = document.getElementById(\"collection-more\");\n    const back = document.getElementById(\"collection-back\");\n    const refresh = document.getElementById(\"collection-refresh\");\n    let rows = [], offset = 0, hasMore = false, loading = false, playlist = null;\n    let loaded = false, generation = 0, viewKind = \"\", sessionMarker = \"\";\n    const connected = () => document.getElementById(\"status-dot\")?.classList.contains(\"connected\");\n    const busy = () => [\"downloading\",\"pausing\"].includes(document.getElementById(\"dl-btn\")?.dataset.state);\n    function button(label, fn) {\n      const b = document.createElement(\"button\");\n      b.type = \"button\"; b.className = \"btn-secondary btn-sm\"; b.textContent = label;\n      b.addEventListener(\"click\", fn);\n      return b;\n    }\n    function render() {\n      list.replaceChildren();\n      const query = filter.value.trim().toLocaleLowerCase();\n      // Keep DOM bounded even after a number of pages are loaded.\n      const matching = rows.filter(it => (it.title + \" \" + it.artist).toLocaleLowerCase().includes(query));\n      for (const item of matching.slice(-250)) {\n        const url = collectionUrl(item);\n        if (!url) continue;\n        const row = document.createElement(\"div\"); row.className = \"collection-item\";\n        const title = document.createElement(\"div\"); title.className = \"collection-title\";\n        title.textContent = item.title || item.id;\n        const info = document.createElement(\"div\"); info.className = \"collection-info\";\n        info.textContent = [item.artist, item.tracks_count == null ? \"\" : item.tracks_count + \" tracks\"].filter(Boolean).join(\" · \");\n        const actions = document.createElement(\"div\"); actions.className = \"collection-actions\";\n        if (item.type === \"playlist\") actions.append(button(\"View\", () => {\n          playlist = item; filter.value = \"\"; void load(true);\n        }));\n        if (item.type !== \"artist\") {\n          actions.append(button(\"Add to Queue\", async () => {\n            await ready;\n            if (busy() || !connected()) return;\n            _queueHost.addCollectionUrl(url);\n            status.textContent = \"Added to queue: \" + item.title;\n          }));\n          actions.append(button(\"Download\", async () => {\n            await ready;\n            if (busy() || !connected()) return;\n            if (!window.confirm(\"Download only this item?\\n\" + item.title +\n                \"\\nExisting files will be skipped. Download only music you are authorized to save.\")) return;\n            await _downloadStartPauseHost.runStart(false, \"\", \"\", url, item.type === \"track\" ? 1 : item.tracks_count || 0);\n          }));\n        }\n        row.append(title, info, actions); list.append(row);\n      }\n      more.classList.toggle(\"hidden\", !hasMore);\n      back.classList.toggle(\"hidden\", !playlist);\n      status.textContent = (playlist ? playlist.title + \" · \" : \"\") + rows.length + \" loaded\" +\n        (query ? \" · \" + matching.length + \" matches\" : \"\") +\n        (matching.length > 250 ? \" · showing last 250 matches; use filter\" : \"\");\n    }\n    async function load(reset) {\n      if (!connected()) { rows=[]; loaded=false; hasMore=false; render(); status.textContent=\"Not connected to Qobuz\"; return; }\n      if (loading) return;\n      if (reset) { rows=[]; offset=0; hasMore=false; list.replaceChildren(); }\n      loading=true; const seq=++generation;\n      const requestedKind=playlist ? \"tracks\" : kind.value;\n      const requestedPlaylist=playlist?.id || \"\";\n      kind.disabled=true; refresh.disabled=true; more.disabled=true; back.disabled=true;\n      status.textContent=\"Loading…\";\n      try {\n        const q = new URLSearchParams({kind:requestedKind, offset:String(offset)});\n        if (requestedPlaylist) q.set(\"playlist_id\", requestedPlaylist);\n        const {data} = await api.getJson(\"/api/my-collection?\" + q.toString());\n        if (seq!==generation || !connected()) return;\n        if (!data.ok || !Array.isArray(data.items)) throw Error(data.error || \"Collection unavailable\");\n        const prior = new Set(rows.map(it => it.type + \":\" + it.id));\n        const fresh = data.items.filter(it => !prior.has(it.type + \":\" + it.id));\n        rows.push(...fresh);\n        hasMore = Boolean(data.has_more && data.next_offset > offset && (fresh.length || !data.items.length));\n        offset = data.next_offset;\n        loaded=true; viewKind=kind.value;\n        render();\n        if (data.has_more && !hasMore) status.textContent += \" · no further distinct results\";\n      } catch(e) { status.textContent = e.message; }\n      finally { loading=false; kind.disabled=false; refresh.disabled=false; more.disabled=false; back.disabled=false; }\n    }\n    panel.addEventListener(\"toggle\", () => { if(panel.open && !loaded) void load(true); });\n    kind.addEventListener(\"change\", () => { playlist=null; filter.value=\"\"; loaded=false; void load(true); });\n    refresh.addEventListener(\"click\", () => void load(true));\n    more.addEventListener(\"click\", () => void load(false));\n    back.addEventListener(\"click\", () => { playlist=null; filter.value=\"\"; void load(true); });\n    filter.addEventListener(\"input\", render);\n    // Drop cached personal collection on disconnect. No background requests.\n    const dot = document.getElementById(\"status-dot\");\n    if (dot && typeof MutationObserver !== \"undefined\") {\n      new MutationObserver(() => {\n        if (!connected()) { ++generation; rows=[]; playlist=null; loaded=false; hasMore=false; offset=0; render(); status.textContent=\"Not connected to Qobuz\"; }\n      }).observe(dot,{attributes:true,attributeFilter:[\"class\"]});\n    }\n  }\n\n  // ── Init ─────────────────────────────────────────────────\n  async function init() {"
+      ],
+      [
+        "    bindIntegrityToolbar();\n    Promise.resolve(_downloadInitReady)",
+        "    bindIntegrityToolbar();\n    bindMyCollection(_downloadInitReady);\n    Promise.resolve(_downloadInitReady)"
       ]
     ],
     "qobuz_dl/gui/js/features/history/historyFilters.js": [
@@ -886,6 +932,38 @@
       [
         "    def test_flac_fix_md5s_success(self):\n        with patch(\"qobuz_dl.utils.os.path.isfile\", return_value=True), patch(\n            \"qobuz_dl.utils.subprocess.run\",\n            return_value=SimpleNamespace(returncode=0, stderr=\"\"),\n        ):\n            got = flac_fix_md5s(\"C:/music/test.flac\")\n        self.assertTrue(got)",
         "    def test_flac_fix_md5s_success(self):\n        import tempfile\n        from pathlib import Path\n        with tempfile.TemporaryDirectory() as root:\n            path = Path(root, \"test.flac\")\n            path.write_bytes(b\"fixture\")\n            with patch(\"qobuz_dl.utils.flac_verifier_binary\", return_value=\"/trusted/flac\"), patch(\n                \"qobuz_dl.utils.subprocess.run\",\n                return_value=SimpleNamespace(returncode=0, stderr=\"\"),\n            ) as run:\n                got = flac_fix_md5s(str(path))\n            self.assertTrue(got)\n            self.assertEqual(run.call_args.args[0], [\"/trusted/flac\", \"-sf8\", \"--\", str(path.resolve())])\n            self.assertEqual(run.call_args.kwargs[\"timeout\"], 300)"
+      ]
+    ],
+    "qobuz_dl/qopy.py": [
+      [
+        "                \"playlist_id\": kwargs[\"id\"],\n                \"limit\": 500,",
+        "                \"playlist_id\": kwargs[\"id\"],\n                \"limit\": kwargs.get(\"limit\", 500),"
+      ],
+      [
+        "r_sig = \"favoritegetUserFavorites\" + str(unix) + kwargs[\"sec\"]",
+        "r_sig = \"favoritegetUserFavorites\" + str(unix) + kwargs.get(\"sec\", self.sec)"
+      ],
+      [
+        "                \"type\": \"albums\",\n                \"request_ts\": unix,",
+        "                \"type\": kwargs.get(\"type\", \"albums\"),\n                \"offset\": kwargs.get(\"offset\", 0),\n                \"limit\": kwargs.get(\"limit\", 100),\n                \"request_ts\": unix,"
+      ],
+      [
+        "        else:\n            r = self.session.get(self.base + epoint, params=params)",
+        "        elif epoint in (\"playlist/getUserPlaylists\", \"favorite/getUserFavorites\"):\n            r = self.session.get(self.base + epoint, params=params, timeout=25)\n        else:\n            r = self.session.get(self.base + epoint, params=params)"
+      ],
+      [
+        "    def get_user_playlists(self, limit):\n        return self.api_call(\"playlist/getUserPlaylists\", limit=limit)",
+        "    def get_user_playlists(self, limit, offset=0):\n        return self.api_call(\"playlist/getUserPlaylists\", limit=limit, offset=offset)"
+      ]
+    ],
+    "qobuz_dl/routes/search_routes.py": [
+      [
+        "import logging\n",
+        "import logging\nimport re\nimport threading\n"
+      ],
+      [
+        "def register_search_routes(app, *, get_qobuz) -> None:",
+        "def _collection_page(raw, kind, offset, limit):\n    \"\"\"Return only display metadata; never expose tokens or upstream URLs.\"\"\"\n    if not isinstance(raw, dict):\n        raise ValueError(\"Invalid collection response\")\n    group = raw.get(kind)\n    if not isinstance(group, dict) or not isinstance(group.get(\"items\"), list):\n        raise ValueError(\"Collection response not supported\")\n    items = group[\"items\"]\n    item_type = {\"playlists\":\"playlist\", \"tracks\":\"track\", \"albums\":\"album\", \"artists\":\"artist\"}[kind]\n    out = []\n    for item in items[:limit]:\n        if not isinstance(item, dict):\n            continue\n        sid = str(item.get(\"id\") or \"\")\n        if not re.fullmatch(r\"[A-Za-z0-9_-]{1,80}\", sid):\n            continue\n        if item_type in (\"track\", \"playlist\", \"artist\") and not sid.isdecimal():\n            continue\n        artist = item.get(\"performer\") or item.get(\"artist\") or {}\n        if not isinstance(artist, dict):\n            artist = {}\n        title = item.get(\"title\") or item.get(\"name\") or \"\"\n        out.append({\"id\":sid, \"type\":item_type, \"title\":str(title)[:500],\n                    \"artist\":str(artist.get(\"name\") or \"\")[:300],\n                    \"tracks_count\":item.get(\"tracks_count\") if type(item.get(\"tracks_count\")) is int else None})\n    consumed = min(len(items), limit)\n    total = group.get(\"total\")\n    if type(total) is not int or total < 0:\n        total = None\n    more = consumed > 0 and (offset + consumed < total if total is not None else consumed == limit)\n    return {\"items\":out, \"next_offset\":offset + consumed, \"has_more\":more, \"total\":total}\n\n\ndef register_search_routes(app, *, get_qobuz) -> None:\n    collection_lock = threading.Lock()\n\n    @app.route(\"/api/my-collection\", methods=[\"GET\"])\n    def api_my_collection():\n        qobuz = get_qobuz()\n        if not qobuz or not qobuz.client:\n            return jsonify(ok=False, error=\"Not connected to Qobuz\"), 400\n        kind = request.args.get(\"kind\", \"playlists\")\n        playlist_id = request.args.get(\"playlist_id\", \"\")\n        offset = request.args.get(\"offset\", 0, type=int)\n        limit = 50\n        if kind not in (\"playlists\", \"tracks\", \"albums\", \"artists\") or not 0 <= offset <= 100000:\n            return jsonify(ok=False, error=\"Invalid collection page\"), 400\n        if playlist_id and (kind != \"tracks\" or not re.fullmatch(r\"[0-9]{1,20}\", playlist_id)):\n            return jsonify(ok=False, error=\"Invalid playlist\"), 400\n        if not collection_lock.acquire(blocking=False):\n            return jsonify(ok=False, error=\"Collection request already in progress\"), 409\n        try:\n            client = qobuz.client\n            if playlist_id:\n                raw = client.api_call(\"playlist/get\", id=playlist_id, offset=offset, limit=limit)\n            elif kind == \"playlists\":\n                raw = client.get_user_playlists(limit, offset)\n            elif kind == \"tracks\":\n                raw = client.get_favorite_tracks(offset, limit)\n            elif kind == \"albums\":\n                raw = client.get_favorite_albums(offset, limit)\n            else:\n                raw = client.get_favorite_artists(offset, limit)\n            return jsonify(ok=True, **_collection_page(raw, kind, offset, limit))\n        except Exception as exc:\n            # Do not log upstream bodies, request URLs, or authentication values.\n            logging.warning(\"Collection read failed: %s\", type(exc).__name__)\n            return jsonify(ok=False, error=\"Collection unavailable. Check your connection or try again later.\"), 502\n        finally:\n            collection_lock.release()\n"
       ]
     ]
   },

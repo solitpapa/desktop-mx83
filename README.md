@@ -2,6 +2,10 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 15
+
+- Read-only My Collection sidebar with explicit refresh, paginated playlists/favorites and playlist track browsing. No new credentials, no background service requests, no server-side collection writes. Explicit single-item download uses existing download pipeline and does not start other queued items; favorite artists are browse-only. Collection metadata stays in memory. Filter searches loaded items only; live account response compatibility remains to be verified. No changes to stream or content-access logic.
+
 ## Custom revision 14
 
 - Successful integrity statuses are hidden from history, errors remain visible and are included in the error filter. Library verification and CSV export are in Settings. Compare declared sample duration validated by the reference decoder against available track metadata, with 3-second tolerance; absent sample count or expected duration is not treated as failure. Verify before final rename even when optional MD5 repair is enabled. Build gates include local ClamAV scans of the extracted app and archives plus per-file SHA-256 inventory. Scanner findings or errors block publication. This does not guarantee a Chrome Safe Browsing verdict or Apple notarization.
