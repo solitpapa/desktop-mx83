@@ -1081,6 +1081,26 @@
       [
         "  function collectionUrl(item) {",
         "  function bindSidebarResize() {\n    const root = document.getElementById(\"app\");\n    const handle = document.getElementById(\"sidebar-resizer\");\n    if (!root || !handle) return;\n    const key = \"qobuz_custom_sidebar_ratio_v1\";\n    let ratio = .40;\n    try {\n      const saved = Number(localStorage.getItem(key));\n      if (saved >= .25 && saved <= .65) ratio = saved;\n    } catch (_) {}\n    function apply() {\n      const width = root.clientWidth;\n      if (!width) return;\n      const max = Math.max(300, width - 440);\n      const px = Math.max(300, Math.min(max, Math.round(width * ratio)));\n      root.style.setProperty(\"--sidebar-w\", px + \"px\");\n      handle.setAttribute(\"aria-valuenow\", String(Math.round(px / width * 100)));\n    }\n    function setFromX(x) {\n      const width = root.clientWidth;\n      if (!width) return;\n      ratio = Math.min(.65, Math.max(.25, (x - root.getBoundingClientRect().left) / width));\n      apply();\n    }\n    function save() { try { localStorage.setItem(key, String(ratio)); } catch (_) {} }\n    handle.addEventListener(\"pointerdown\", e => {\n      if (e.button !== 0) return;\n      e.preventDefault();\n      handle.setPointerCapture(e.pointerId);\n      handle.classList.add(\"dragging\");\n      setFromX(e.clientX);\n    });\n    handle.addEventListener(\"pointermove\", e => {\n      if (handle.hasPointerCapture(e.pointerId)) setFromX(e.clientX);\n    });\n    handle.addEventListener(\"lostpointercapture\", () => { handle.classList.remove(\"dragging\"); save(); });\n    handle.addEventListener(\"keydown\", e => {\n      if (![\"ArrowLeft\",\"ArrowRight\",\"Home\"].includes(e.key)) return;\n      e.preventDefault();\n      ratio = e.key === \"Home\" ? .40 : Math.max(.25, Math.min(.65, ratio + (e.key === \"ArrowRight\" ? .025 : -.025)));\n      apply(); save();\n    });\n    window.addEventListener(\"resize\", apply);\n    if (typeof ResizeObserver !== \"undefined\") new ResizeObserver(apply).observe(root);\n    apply();\n  }\n\n  function collectionUrl(item) {"
+      ],
+      [
+        "let rows = [], offset = 0, hasMore = false, loading = false, playlist = null;",
+        "let rows = [], offset = 0, hasMore = false, loading = false, playlist = null, total = null, playlistDuration = null;"
+      ],
+      [
+        "status.textContent = (playlist ? playlist.title + \" · \" : \"\") + rows.length + \" loaded\" +",
+        "const totalLabel = total == null ? \"\" : \" / \" + total + \" total\";\n      const duration = playlist && (playlistDuration || playlist.duration_sec);\n      const durationLabel = duration && QG.core?.format?.formatAttachDur ? \" · \" + QG.core.format.formatAttachDur(duration) : \"\";\n      status.textContent = (playlist ? playlist.title + \" · \" : \"\") + rows.length + \" loaded\" + totalLabel + durationLabel +"
+      ],
+      [
+        "if (reset) { rows=[]; offset=0; hasMore=false; loaded=false; list.replaceChildren(); }",
+        "if (reset) { rows=[]; offset=0; hasMore=false; loaded=false; total=null; playlistDuration=null; list.replaceChildren(); }"
+      ],
+      [
+        "        if (Number.isInteger(data.next_offset) && data.next_offset >= offset) offset = data.next_offset;\n        loaded=true;",
+        "        if (Number.isInteger(data.next_offset) && data.next_offset >= offset) offset = data.next_offset;\n        total = Number.isInteger(data.total) && data.total >= 0 ? data.total : null;\n        playlistDuration = Number.isInteger(data.playlist_duration_sec) && data.playlist_duration_sec > 0 ? data.playlist_duration_sec : null;\n        loaded=true;"
+      ],
+      [
+        "rows=[]; playlist=null; loaded=false; hasMore=false; offset=0; render();",
+        "rows=[]; playlist=null; loaded=false; hasMore=false; offset=0; total=null; playlistDuration=null; render();"
       ]
     ],
     "qobuz_dl/gui/js/features/history/historyFilters.js": [
@@ -1141,6 +1161,10 @@
       [
         "        out.append({\"id\":sid, \"type\":item_type, \"title\":str(title)[:500],\n                    \"artist\":str(artist.get(\"name\") or \"\")[:300],\n                    \"tracks_count\":item.get(\"tracks_count\") if type(item.get(\"tracks_count\")) is int else None})",
         "        album = item.get(\"album\") if isinstance(item.get(\"album\"), dict) else {}\n        source = album if item_type == \"track\" else item\n        image = source.get(\"image\")\n        candidates = [image.get(k) for k in (\"large\", \"medium\", \"small\", \"thumbnail\")] if isinstance(image, dict) else [image]\n        if item_type == \"playlist\" and isinstance(item.get(\"images300\"), list):\n            candidates += item[\"images300\"][:4]\n        if item_type == \"artist\":\n            candidates.append(item.get(\"picture\"))\n        cover = next((v for v in map(safe_cover, candidates) if v), \"\")\n        release_date = item.get(\"release_date_original\") or item.get(\"release_date_stream\") or album.get(\"release_date_original\") or album.get(\"release_date_stream\")\n        year = release_date[:4] if isinstance(release_date, str) and re.match(r\"^\\d{4}\", release_date) else \"\"\n        duration = item.get(\"duration\")\n        duration = duration if type(duration) is int and duration > 0 else None\n        name = str(artist.get(\"name\") or \"\")\n        if item_type == \"track\":\n            name = \", \".join(track_artist_names(item, name))\n            version = item.get(\"version\")\n            if isinstance(version, str) and version.strip() and version.strip().casefold() not in str(title).casefold():\n                title = str(title) + \" (\" + version.strip() + \")\"\n        row = {\"id\":sid, \"type\":item_type, \"title\":str(title)[:500],\n               \"artist\":name[:1000], \"tracks_count\":item.get(\"tracks_count\") if type(item.get(\"tracks_count\")) is int else None}\n        if cover:\n            row[\"cover\"] = cover\n        if year:\n            row[\"release_year\"] = year\n        if duration:\n            row[\"duration_sec\"] = duration\n        if item_type in (\"track\", \"album\"):\n            row.update(catalog_quality_fields(item))\n            row[\"explicit\"] = _attach_explicit_flag(item)\n        out.append(row)"
+      ],
+      [
+        "    return {\"items\":out, \"next_offset\":offset + consumed, \"has_more\":more, \"total\":total}",
+        "    result = {\"items\":out, \"next_offset\":offset + consumed, \"has_more\":more, \"total\":total}\n    if kind == \"tracks\" and type(raw.get(\"duration\")) is int and raw[\"duration\"] > 0:\n        result[\"playlist_duration_sec\"] = raw[\"duration\"]\n    return result"
       ]
     ],
     "qobuz_dl/gui/js/core/trackIdentity.js": [

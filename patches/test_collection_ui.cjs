@@ -6,7 +6,7 @@ assert.match(html,/id="my-collection"/);
 assert.match(html,/id="sidebar-resizer"/);
 const code=app.slice(app.indexOf("  function collectionUrl("),app.indexOf("  // ── Init ─"));
 class El {
- constructor(){this.children=[];this.handlers={};this.value="";this.textContent="";this.dataset={};this.flags=new Set();this.classList={contains:x=>this.flags.has(x),toggle:(x,v)=>v?this.flags.add(x):this.flags.delete(x)};}
+ constructor(){this.children=[];this.handlers={};this.value="";this.textContent="";this.dataset={};this.flags=new Set();this.classList={add:x=>this.flags.add(x),remove:x=>this.flags.delete(x),contains:x=>this.flags.has(x),toggle:(x,v)=>v?this.flags.add(x):this.flags.delete(x)};}
  addEventListener(t,fn){this.handlers[t]=fn;}
  setAttribute(k,v){this[k]=v;}
  removeAttribute(k){delete this[k];}
@@ -18,9 +18,9 @@ const ids=["my-collection","collection-kind","collection-status","collection-ite
 const elements=Object.fromEntries(ids.map(i=>[i,new El()]));
 elements["collection-kind"].value="playlists"; elements["status-dot"].flags.add("connected"); elements["dl-btn"].dataset.state="idle";
 const calls=[], queued=[], downloads=[];let allow=true;
-const context={QG:{features:{search:{}}},document:{getElementById:i=>elements[i],createElement:()=>new El(),createElementNS:()=>new El()},window:{confirm:()=>allow}, URLSearchParams,
+const context={QG:{core:{format:{formatAttachDur:n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0")}},features:{search:{}}},document:{getElementById:i=>elements[i],createElement:()=>new El(),createElementNS:()=>new El()},window:{confirm:()=>allow}, URLSearchParams,
  api:{getJson:async url=>{calls.push(url);const p=new URL(url,"http://local").searchParams;
-  if(p.get("playlist_id"))return {data:{ok:true,items:[{id:"8",type:"track",title:"Track",artist:"Artist",cover:"https://static.qobuz.com/test.jpg",quality:"HI-RES",maximum_bit_depth:24,maximum_sampling_rate:96000,duration_sec:196,release_year:"2023"}],next_offset:1,has_more:false}};
+  if(p.get("playlist_id"))return {data:{ok:true,items:[{id:"8",type:"track",title:"Track",artist:"Artist",cover:"https://static.qobuz.com/test.jpg",quality:"HI-RES",maximum_bit_depth:24,maximum_sampling_rate:96000,duration_sec:196,release_year:"2023"}],next_offset:1,has_more:false,total:1,playlist_duration_sec:196}};
   const offset=Number(p.get("offset"));return {data:{ok:true,items:[{id:String(offset+1),type:"playlist",title:"Playlist "+offset,artist:"",tracks_count:3}],next_offset:offset+1,has_more:offset<1}};
  }},
  _queueHost:{addCollectionUrl:url=>queued.push(url)},_downloadStartPauseHost:{runStart:async(...a)=>downloads.push(a)}
@@ -43,6 +43,7 @@ async function main(){
  elements["dl-btn"].dataset.state="downloading";await actions[2].handlers.click();assert.equal(downloads.length,1);
  elements["dl-btn"].dataset.state="idle";
  actions[0].handlers.click();await tick();assert.match(calls.at(-1),/playlist_id=1/);
+ assert.match(elements["collection-status"].textContent,/1 loaded \/ 1 total.*3:16/);
  const trackRow=elements["collection-items"].children[0].children[0];
  assert.equal(trackRow.children[0].src,"https://static.qobuz.com/test.jpg");
  const meta=trackRow.children[1].children.at(-1);
@@ -58,3 +59,16 @@ async function main(){
  console.log("Collection UI: lazy load, pagination, queue, isolated download, confirmation, busy guard, playlist browse and filter passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
+
+const resizeCode=app.slice(app.indexOf("  function bindSidebarResize("),app.indexOf("  function collectionUrl("));
+const panel=new El(), handle=new El();panel.clientWidth=1200;let sidebarWidth="";
+panel.style={setProperty:(name,value)=>{assert.equal(name,"--sidebar-w");sidebarWidth=value;}};
+panel.getBoundingClientRect=()=>({left:0});
+let stored="0.5";const win={addEventListener:(name,fn)=>{win[name]=fn;}};
+const resizeCtx={document:{getElementById:id=>id==="app"?panel:handle},localStorage:{getItem:()=>stored,setItem:(key,v)=>{stored=v;}},window:win};
+vm.runInNewContext(resizeCode,resizeCtx);resizeCtx.bindSidebarResize();
+assert.equal(sidebarWidth,"600px");
+panel.clientWidth=1400;win.resize();assert.equal(sidebarWidth,"700px");
+handle.handlers.keydown({key:"ArrowRight",preventDefault(){}});assert.equal(sidebarWidth,"735px");assert.equal(Number(stored),.525);
+panel.clientWidth=880;win.resize();assert.equal(sidebarWidth,"440px");
+console.log("R18 sidebar proportional resize, persisted ratio and minimum content width passed");
