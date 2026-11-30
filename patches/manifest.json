@@ -35,7 +35,8 @@
     "qobuz_dl/services/qobuz_session.py": "9130bacfd2bd1ca2be6ca113ab9ff9dc1cfd9a7d",
     "qobuz_dl/config_defaults.py": "d7214620396170e5427d02ac9f392cd9f28bc236",
     "qobuz_dl/gui/app.js": "69e925bd6524265b402abe7f9dd95427df65dde9",
-    "qobuz_dl/gui/js/features/history/historyFilters.js": "17cef1db471b675fc1f9dca0855e116be559ab3b"
+    "qobuz_dl/gui/js/features/history/historyFilters.js": "17cef1db471b675fc1f9dca0855e116be559ab3b",
+    "tests/test_downloader_features.py": "13dac6583e5ce7a55eb229b4577da1ada95f3e58"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -879,6 +880,12 @@
       [
         "      const card = key ? cardForHistoryKey(cardMap, key) : null;\n      const dlGlobally =",
         "      const card = key ? cardForHistoryKey(cardMap, key) : null;\n      if (deps.hasIntegrityError?.(row, card)) return true;\n      const dlGlobally ="
+      ]
+    ],
+    "tests/test_downloader_features.py": [
+      [
+        "    def test_flac_fix_md5s_success(self):\n        with patch(\"qobuz_dl.utils.os.path.isfile\", return_value=True), patch(\n            \"qobuz_dl.utils.subprocess.run\",\n            return_value=SimpleNamespace(returncode=0, stderr=\"\"),\n        ):\n            got = flac_fix_md5s(\"C:/music/test.flac\")\n        self.assertTrue(got)",
+        "    def test_flac_fix_md5s_success(self):\n        import tempfile\n        from pathlib import Path\n        with tempfile.TemporaryDirectory() as root:\n            path = Path(root, \"test.flac\")\n            path.write_bytes(b\"fixture\")\n            with patch(\"qobuz_dl.utils.flac_verifier_binary\", return_value=\"/trusted/flac\"), patch(\n                \"qobuz_dl.utils.subprocess.run\",\n                return_value=SimpleNamespace(returncode=0, stderr=\"\"),\n            ) as run:\n                got = flac_fix_md5s(str(path))\n            self.assertTrue(got)\n            self.assertEqual(run.call_args.args[0], [\"/trusted/flac\", \"-sf8\", \"--\", str(path.resolve())])\n            self.assertEqual(run.call_args.kwargs[\"timeout\"], 300)"
       ]
     ]
   },
