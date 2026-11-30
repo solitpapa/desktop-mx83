@@ -31,3 +31,14 @@ a.tags.querySelector(".history-redownload-track").click({preventDefault(){},stop
 assert.equal(calls.length,1);
 assert.match(summary.textContent,/1 failed download attempts/);
 console.log("Integrity status and single-track redownload UI regression passed");
+
+const css = fs.readFileSync("upstream/qobuz_dl/gui/style.css","utf8");
+assert.match(html, /<details class="integrity-tools">/);
+assert.match(css, /grid-template-rows:\s*auto auto minmax\(240px, 1fr\)/);
+assert.match(css, /\.track-status-tags \.history-redownload-track\s*\{[^}]*order:6/);
+assert.match(css, /\.track-dl-btn\.download-chip\s*\{[^}]*order: 5/);
+context.applyIntegrityRows([{audio_path:"/real/b.flac",history_paths:["/library/b.flac"],track_id:"456",file_status:"stream-only"}]);
+assert.equal(b.tags.querySelector(".flac-integrity-chip").textContent,"Stream Verified");
+assert.match(b.tags.querySelector(".flac-integrity-chip").title,/no stored audio MD5/);
+assert.match(summary.textContent,/1 stream verified/);
+console.log("Compact integrity panel, adjacent redownload and stream status regression passed");

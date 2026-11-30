@@ -293,13 +293,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR12VersionTests(unittest.TestCase):
+class CustomR13VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.12")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R12")
+        self.assertEqual(__version__, "1.4.1+custom.13")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R13")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -459,3 +459,17 @@ class CustomR12HistoryIntegrityTests(unittest.TestCase):
             p.write_bytes(broken)
             with self.assertRaises(FLACMD5Mismatch):
                 verify_flac_integrity(p)
+
+
+class CustomR13WindowTests(unittest.TestCase):
+    def test_persistence_clamping_and_corrupt_preferences(self):
+        from qobuz_dl.gui_preferences import read_window_size, write_window_size
+        with tempfile.TemporaryDirectory() as root:
+            self.assertEqual(read_window_size(root), (1200, 820))
+            write_window_size(root, 1450, 910)
+            self.assertEqual(read_window_size(root), (1450, 910))
+            self.assertEqual(read_window_size(root, (1280, 800)), (1248, 730))
+            write_window_size(root, 20, 20)
+            self.assertEqual(read_window_size(root), (1450, 910))
+            Path(root, "window_size.json").write_text("{invalid")
+            self.assertEqual(read_window_size(root), (1200, 820))

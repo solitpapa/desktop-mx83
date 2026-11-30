@@ -247,6 +247,14 @@
       [
         "    ctx_finish_url=_ctx_finish_url,\n)",
         "    ctx_finish_url=_ctx_finish_url,\n    integrity_path_allowed=_audio_path_allowed_for_lyrics_attach,\n    integrity_root=_config_download_root_resolved,\n)"
+      ],
+      [
+        "from qobuz_dl.gui_preferences import read_gui_theme",
+        "from qobuz_dl.gui_preferences import read_gui_theme, read_window_size, write_window_size"
+      ],
+      [
+        "        # Open at minimum width; min height is slightly taller than before for usability.\n        _win_min_w, _win_min_h = 880, 650\n        webview.create_window(\n            APP_DISPLAY_TITLE,\n            url,\n            width=1030,\n            height=684,\n            min_size=(_win_min_w, _win_min_h),\n            text_select=True,\n        )\n        webview.start(debug=False)",
+        "        _win_min_w, _win_min_h = 880, 650\n        screen_size = None\n        try:\n            screens = webview.screens\n            if screens:\n                screen_size = (screens[0].width, screens[0].height)\n        except Exception:\n            pass\n        width, height = read_window_size(CONFIG_PATH, screen_size)\n        window = webview.create_window(\n            APP_DISPLAY_TITLE,\n            url,\n            width=width,\n            height=height,\n            min_size=(_win_min_w, _win_min_h),\n            text_select=True,\n        )\n        size_lock = threading.Lock()\n        last_saved_size = (width, height)\n\n        def save_size(w, h):\n            nonlocal last_saved_size\n            with size_lock:\n                size = (int(w), int(h))\n                if size == last_saved_size:\n                    return\n                try:\n                    write_window_size(CONFIG_PATH, *size)\n                    last_saved_size = size\n                except OSError:\n                    logging.warning(\"Could not save window size\")\n\n        def save_on_close():\n            try:\n                save_size(window.width, window.height)\n            except Exception:\n                logging.debug(\"Could not read closing window size\")\n\n        window.events.resized += save_size\n        window.events.closing += save_on_close\n        webview.start(debug=False)"
       ]
     ],
     "qobuz_dl/gui_preferences.py": [
@@ -257,6 +265,14 @@
       [
         "        with open(cf, \"w\", encoding=\"utf-8\") as fh:\n            cfg.write(fh)",
         "        write_private_config(cf, cfg)"
+      ],
+      [
+        "import os\n",
+        "import os\nimport tempfile\n"
+      ],
+      [
+        "def normalize_gui_theme(raw) -> str:",
+        "def read_window_size(config_path, screen_size=None):\n    \"\"\"Use logical screen dimensions, not retina backing pixels.\"\"\"\n    width, height = 1200, 820\n    try:\n        with open(os.path.join(_resolve(config_path), \"window_size.json\"), encoding=\"utf-8\") as fh:\n            data = json.load(fh)\n        if type(data[\"width\"]) is int and type(data[\"height\"]) is int:\n            width, height = data[\"width\"], data[\"height\"]\n    except (OSError, ValueError, TypeError, KeyError):\n        pass\n    max_w, max_h = (4096, 2160)\n    if screen_size:\n        max_w = max(880, min(max_w, int(screen_size[0]) - 32))\n        max_h = max(650, min(max_h, int(screen_size[1]) - 70))\n    return max(880, min(width, max_w)), max(650, min(height, max_h))\n\n\ndef write_window_size(config_path, width, height):\n    if not (880 <= width <= 8192 and 650 <= height <= 8192):\n        return\n    root = _resolve(config_path)\n    os.makedirs(root, mode=0o700, exist_ok=True)\n    fd, temp = tempfile.mkstemp(prefix=\".window-size-\", dir=root)\n    try:\n        with os.fdopen(fd, \"w\", encoding=\"utf-8\") as fh:\n            json.dump({\"width\": int(width), \"height\": int(height)}, fh)\n        os.replace(temp, os.path.join(root, \"window_size.json\"))\n    finally:\n        if os.path.exists(temp):\n            os.unlink(temp)\n\n\ndef normalize_gui_theme(raw) -> str:"
       ]
     ],
     "qobuz_dl/cli.py": [
@@ -276,7 +292,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.12\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.13\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -307,7 +323,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.112\","
+        "\"CFBundleVersion\": \"1.4.113\","
       ],
       [
         "    binaries=[],",
@@ -363,7 +379,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R12</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R13</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -376,6 +392,10 @@
       [
         "                    <div class=\"track-status-list\" id=\"dl-track-status\"></div>",
         "                    <div class=\"integrity-toolbar\">\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                        <span id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></span>\n                    </div>\n                    <div class=\"track-status-list\" id=\"dl-track-status\"></div>"
+      ],
+      [
+        "                    <div class=\"integrity-toolbar\">\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                        <span id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></span>\n                    </div>",
+        "                    <details class=\"integrity-tools\">\n                        <summary>FLAC integrity <span id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></span></summary>\n                        <div class=\"integrity-toolbar\">\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                        </div>\n                    </details>"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -482,6 +502,10 @@
       [
         "                    had_error, url_err_detail = ctx_finish_url()",
         "                    if exact_path and db.get_flac_integrity_attempt(exact_path) == \"redownload-pending\":\n                        db.record_flac_integrity(exact_path, \"redownload-failed\",\n                            track_id=sid, attempt=True, previous_kept=os.path.isfile(exact_path),\n                            detail=\"Replacement was not published\")\n                        ctx_mark_error()\n                    had_error, url_err_detail = ctx_finish_url()"
+      ],
+      [
+        "        return jsonify(ok=True, scan=dict(scan), items=db.list_flac_integrity())",
+        "        items = db.list_flac_integrity()\n        by_path = {row[\"audio_path\"]: row for row in items}\n        for history in db.list_gui_download_history():\n            raw = history.get(\"audio_path\")\n            if not isinstance(raw, str) or not raw.lower().endswith(\".flac\"):\n                continue\n            try:\n                canonical = str(Path(raw).resolve())\n            except (OSError, ValueError):\n                continue\n            row = by_path.get(canonical)\n            if row and raw != canonical:\n                row.setdefault(\"history_paths\", []).append(raw)\n        return jsonify(ok=True, scan=dict(scan), items=items)"
       ]
     ],
     "qobuz_dl/gui/js/features/download/downloadStartPause.js": [
@@ -684,6 +708,26 @@
       [
         ".flac-integrity-chip[data-integrity=\"integrity-failed\"], .flac-integrity-chip[data-integrity=\"verification-error\"],",
         ".flac-integrity-chip[data-integrity=\"md5-mismatch\"], .flac-integrity-chip[data-integrity=\"integrity-failed\"], .flac-integrity-chip[data-integrity=\"verification-error\"],"
+      ],
+      [
+        "    grid-template-rows: auto auto minmax(0, 1fr);\n    align-content: start;\n    /* basis 0 so the tab always consumes full main column height, not content height */\n    flex: 1 1 0;\n    min-height: 0;",
+        "    grid-template-rows: auto auto minmax(240px, 1fr);\n    align-content: start;\n    /* Keep a usable history even when the outer main column must scroll. */\n    flex: 1 0 0;\n    min-height: min-content;"
+      ],
+      [
+        ".integrity-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; }\n#dl-integrity-summary { font-size:12px; opacity:.85; }",
+        ".integrity-tools { flex: 0 0 auto; border-bottom: 1px solid var(--border); min-width: 0; }\n.integrity-tools > summary { cursor:pointer; padding:5px 12px; font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.integrity-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 12px 8px; }\n#dl-integrity-summary { font-size:11px; opacity:.85; margin-left:6px; }\n#dl-track-status-container .track-status-list { min-height:100px; }\n#tab-download #dl-queue { max-height:clamp(104px, 22vh, 215px); }\n@media (max-height: 850px) {\n    .main-content { padding-top:16px; padding-left:22px; padding-right:22px; }\n    #tab-download #url-card, #tab-download .dl-options-card:not(:has(#dl-options-body:not(.hidden))) { padding-top:12px; padding-bottom:12px; }\n}"
+      ],
+      [
+        ".history-redownload-track { font-size:18px; cursor:pointer; }",
+        ".track-status-tags .history-redownload-track { font-size:18px; cursor:pointer; order:6; }\n.track-status-tags .flac-integrity-chip { order:3; }\n.track-dl-btn--reveal .track-dl-btn-ico--dl { opacity:0; }\n.track-dl-btn--reveal .track-dl-btn-ico--folder { opacity:1; }"
+      ],
+      [
+        ".track-dl-btn--reveal .track-dl-btn-ico--folder {\n    opacity: 0;\n}",
+        ".track-dl-btn--reveal .track-dl-btn-ico--folder {\n    opacity: 1;\n}"
+      ],
+      [
+        ".flac-integrity-chip[data-integrity=\"stream-only\"] { color:#c99638; }",
+        ".flac-integrity-chip[data-integrity=\"stream-only\"] { color:#3dbb75; }"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -756,6 +800,26 @@
       [
         "      (counts[\"integrity-failed\"] || 0) + \" damaged · \" + (counts[\"verification-error\"] || 0) +",
         "      ((counts[\"integrity-failed\"] || 0) + (counts[\"md5-mismatch\"] || 0)) + \" damaged · \" + (counts[\"verification-error\"] || 0) +"
+      ],
+      [
+        "\"md5-and-stream\": \"FLAC Verified\", \"stream-only\": \"MD5 Unavailable\",",
+        "\"md5-and-stream\": \"FLAC Verified\", \"stream-only\": \"Stream Verified\","
+      ],
+      [
+        "    const byPath = new Map(items.map(row => [row.audio_path, row]));",
+        "    const byPath = new Map(items.map(row => [row.audio_path, row]));\n    for (const row of items) {\n      for (const alias of row.history_paths || []) byPath.set(alias, row);\n    }"
+      ],
+      [
+        "        chip.title = \"Last file check: \" + (integrityLabels[fileStatus] || \"Not Verified\") +",
+        "        chip.title = \"Last file check: \" + (integrityLabels[fileStatus] || \"Not Verified\") +\n          (fileStatus === \"stream-only\" ? \" (FLAC frames checked; no stored audio MD5)\" : \"\") +"
+      ],
+      [
+        "      \" verified · \" + (counts[\"stream-only\"] || 0) + \" no MD5 · \" +",
+        "      \" MD5 verified · \" + (counts[\"stream-only\"] || 0) + \" stream verified · \" +"
+      ],
+      [
+        "      \" not verified · \" + failedAttempts + \" failed download attempts\";",
+        "      \" not verified · \" + failedAttempts + \" failed download attempts\";\n    if (summary) summary.title = summary.textContent;"
       ]
     ]
   },
