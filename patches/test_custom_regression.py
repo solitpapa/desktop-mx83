@@ -293,13 +293,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR16VersionTests(unittest.TestCase):
+class CustomR17VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.16")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R16")
+        self.assertEqual(__version__, "1.4.1+custom.17")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R17")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -572,3 +572,37 @@ class CustomR15CollectionTests(unittest.TestCase):
         self.assertEqual(c.get("/api/my-collection?kind=artists").json["items"][0]["type"],"artist")
         q.client.get_favorite_albums.assert_called_once_with(0,50)
         q.client.get_favorite_artists.assert_called_once_with(0,50)
+
+
+class CustomR17HistoryOrderTests(unittest.TestCase):
+    def test_completed_redownload_moves_existing_row_but_skip_lyrics_and_failure_do_not(self):
+        from unittest.mock import patch
+        from qobuz_dl import db
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = [root / (name + ".flac") for name in ("A", "B", "C")]
+            for p in paths:
+                p.write_bytes(b"fixture")
+            with patch.object(db, "get_qobuz_db_path", return_value=str(root / "history.sqlite")):
+                for p in paths:
+                    db.upsert_gui_download_history(str(p), title=p.stem, download_status="downloaded",
+                                                   lyric_type="synced", lyric_confidence="79")
+                def order():
+                    return [Path(r["audio_path"]).stem for r in db.list_gui_download_history()]
+                self.assertEqual(order(), ["A", "B", "C"])
+                db.upsert_gui_download_history(str(paths[0]), title="A", download_status="downloaded",
+                                               download_detail="already-exists", move_to_end=True)
+                self.assertEqual(order(), ["A", "B", "C"])
+                db.upsert_gui_download_history(str(paths[0]), title="A", download_status="downloaded",
+                                               download_detail="A.flac", move_to_end=True)
+                self.assertEqual(order(), ["B", "C", "A"])
+                row = db.list_gui_download_history()[-1]
+                self.assertEqual(row["lyric_confidence"], "79")
+                self.assertEqual(row["lyric_type"], "synced")
+                db.update_gui_download_history_lyrics(str(paths[1]), lyric_type="none",
+                                                      lyric_confidence="0")
+                self.assertEqual(order(), ["B", "C", "A"])
+                db.upsert_gui_download_history(str(paths[1]), title="B", download_status="failed",
+                                               move_to_end=True)
+                self.assertEqual(order(), ["B", "C", "A"])
+                self.assertEqual(len(db.list_gui_download_history()), 3)

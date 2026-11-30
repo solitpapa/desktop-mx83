@@ -41,7 +41,8 @@
     "qobuz_dl/routes/search_routes.py": "5dc11af6bb3136ee7db7530ab9987eafb2664d7c",
     "qobuz_dl/gui/js/core/trackIdentity.js": "1ae2792eaec4d305c93b8d619760ec69cf094694",
     "qobuz_dl/gui/js/features/history/historyCardRendering.js": "1f045ab534c9eea817dcd4a3e92795aa61c937a0",
-    "qobuz_dl/gui/js/features/history/historyHydratePersist.js": "e2bfa2a7a602751754122c449915182d23eaa261"
+    "qobuz_dl/gui/js/features/history/historyHydratePersist.js": "e2bfa2a7a602751754122c449915182d23eaa261",
+    "qobuz_dl/routes/history_routes.py": "5583542639ea3b2777f64bf6bf7951b1b6587f7f"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -299,7 +300,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.16\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.17\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -386,7 +387,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R16</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R17</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -433,6 +434,30 @@
       [
         "def select_history_redownload(path, rows, allowed):",
         "def get_flac_integrity_attempt(path):\n    with sqlite3.connect(get_qobuz_db_path(), timeout=10) as conn:\n        _integrity_table(conn)\n        row = conn.execute(\"SELECT attempt_status FROM flac_integrity WHERE audio_path=?\",\n                           (str(Path(path).resolve()),)).fetchone()\n        return row[0] if row else \"\"\n\n\ndef select_history_redownload(path, rows, allowed):"
+      ],
+      [
+        "    substitute_lyric_explicit: Optional[int] = None,\n) -> None:\n    \"\"\"Insert or replace one history row",
+        "    substitute_lyric_explicit: Optional[int] = None,\n    move_to_end: bool = False,\n) -> None:\n    \"\"\"Insert or replace one history row"
+      ],
+      [
+        "    now = time.time()\n    sid_col = (slot_track_id or \"\").strip()",
+        "    now = time.time()\n    move_to_end = bool(move_to_end and download_status == \"downloaded\"\n                       and str(download_detail).strip().lower() != \"already-exists\"\n                       and not is_gui_pending_track_key(p)\n                       and not is_gui_missing_placeholder_audio_path(p))\n    sid_col = (slot_track_id or \"\").strip()"
+      ],
+      [
+        "        with sqlite3.connect(dbp) as conn:\n            _ensure_gui_download_history_table(conn)\n            row = conn.execute(\n                \"SELECT COALESCE(MAX(history_seq), 0) + 1 FROM gui_download_history\",",
+        "        with sqlite3.connect(dbp, timeout=10) as conn:\n            # Allocate history sequence under the same write lock as the upsert.\n            conn.execute(\"BEGIN IMMEDIATE\")\n            _ensure_gui_download_history_table(conn)\n            row = conn.execute(\n                \"SELECT COALESCE(MAX(history_seq), 0) + 1 FROM gui_download_history\","
+      ],
+      [
+        "            if cleanup:\n                pend = f\"{GUI_PENDING_TRACK_PREFIX}{cleanup}\"\n                pend_row = conn.execute(",
+        "            if cleanup and not move_to_end:\n                pend = f\"{GUI_PENDING_TRACK_PREFIX}{cleanup}\"\n                pend_row = conn.execute("
+      ],
+      [
+        "                \"track_no=excluded.track_no, title=excluded.title, \"\n                \"cover_url=CASE",
+        "                \"history_seq=CASE WHEN ? THEN excluded.history_seq ELSE gui_download_history.history_seq END, \"\n                \"track_no=excluded.track_no, title=excluded.title, \"\n                \"cover_url=CASE"
+      ],
+      [
+        "                    sub_dur,\n                    substitute_lyric_explicit,\n                ),",
+        "                    sub_dur,\n                    substitute_lyric_explicit,\n                    int(move_to_end),\n                ),"
       ]
     ],
     "qobuz_dl/core.py": [
@@ -755,6 +780,14 @@
       [
         "        if (preCard) {\n          if (typeof deps.removeDuplicateHistoryCards === \"function\") {",
         "        if (preCard) {\n          ti?.applyTrackStatusSubLabel(preCard);\n          if (typeof deps.removeDuplicateHistoryCards === \"function\") {"
+      ],
+      [
+        "            store.persistDownloadHistoryAfterResult(ev, resAlb);",
+        "            store.persistDownloadHistoryAfterResult(ev, resAlb, preCard);"
+      ],
+      [
+        "            store.storeDbItemFromTrackResult(ev, resAlb, preCard);\n          }\n          if (preCard.dataset.trackKey) {",
+        "            store.storeDbItemFromTrackResult(ev, resAlb, preCard);\n          }\n          if (ti?.isFreshAudioResult(ev)) {\n            ti.moveHistoryCardToEnd(deps.getOrderAll(), preCard);\n          }\n          if (preCard.dataset.trackKey) {"
       ]
     ],
     "qobuz_dl/gui/js/features/download/queueIssueBadges.js": [
@@ -807,6 +840,10 @@
       [
         ".track-status-meta-row {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    flex-wrap: wrap;\n    min-width: 0;\n}",
         ".track-status-meta-row {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    flex-wrap: nowrap;\n    min-width: 0;\n}\n.track-status-artist {\n    min-width: 0;\n    font-size: 10px;\n    color: var(--text-secondary);\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n.track-status-artist[hidden] { display: none; }\n.track-status-artist:not([hidden]) + .track-status-sub::before { content: \"· \"; }\n.track-status-meta-row .track-status-sub { flex-shrink: 0; white-space: nowrap; }"
+      ],
+      [
+        ".track-status-artist {\n    min-width: 0;\n    font-size: 10px;",
+        ".track-status-artist {\n    min-width: 0;\n    flex: 0 1 auto;\n    display: inline-block;\n    font-size: 10px;"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -1033,6 +1070,22 @@
       [
         "  ti.applyTrackStatusSubLabel = applyTrackStatusSubLabel;",
         "  ti.applyTrackStatusSubLabel = applyTrackStatusSubLabel;\n  ti.historyDisplayArtist = historyDisplayArtist;"
+      ],
+      [
+        "  // Display only: never change the track title, history key or lyric-search artist.",
+        "  // Only actual successful audio publication changes the history chronology.\n  function isFreshAudioResult(ev) {\n    const path = String(ev?.audio_path || \"\").trim();\n    const detail = String(ev?.detail || \"\").trim().toLowerCase();\n    return String(ev?.status || \"\").toLowerCase() === \"downloaded\" &&\n      /\\.(flac|mp3|m4a|alac|wav)$/i.test(path) && detail !== \"already-exists\";\n  }\n\n  function moveHistoryCardToEnd(order, card) {\n    const key = String(card?.dataset?.trackKey || \"\").trim();\n    if (!key || !Array.isArray(order)) return false;\n    for (let i = order.length - 1; i >= 0; i--) {\n      if (order[i] === key) order.splice(i, 1);\n    }\n    order.push(key);\n    if (card.parentElement) card.parentElement.appendChild(card);\n    return true;\n  }\n\n  // Display only: never change the track title, history key or lyric-search artist."
+      ],
+      [
+        "    const clean = s => norm(s).replace(/[\\\\/]/g, \"\");",
+        "    // Match filenames that omit filesystem-unsafe title punctuation.\n    const clean = s => norm(s).replace(/[<>:\"/\\\\|?*]/g, \"\").replace(/\\s+/g, \" \").trim();"
+      ],
+      [
+        "      if (numbered && parseInt(numbered[1],10) === parseInt(normalizeTrackNo(d.trackNo),10)) artist = numbered[2].trim();",
+        "      if (numbered) {\n        const code = numbered[1];\n        const number = parseInt(code.length >= 3 ? code.slice(-2) : code, 10);\n        if (number === parseInt(normalizeTrackNo(d.trackNo), 10)) artist = numbered[2].trim();\n      }"
+      ],
+      [
+        "  ti.historyDisplayArtist = historyDisplayArtist;",
+        "  ti.historyDisplayArtist = historyDisplayArtist;\n  ti.isFreshAudioResult = isFreshAudioResult;\n  ti.moveHistoryCardToEnd = moveHistoryCardToEnd;"
       ]
     ],
     "qobuz_dl/gui/js/features/history/historyCardRendering.js": [
@@ -1045,6 +1098,32 @@
       [
         "    function applyHistoryDbItemToCard(card, it) {\n      const alb = (it.lyric_album || \"\").trim();",
         "    function applyHistoryDbItemToCard(card, it) {\n      card.dataset.historyArtist = String(it.lyric_artist || \"\").trim();\n      const alb = (it.lyric_album || \"\").trim();"
+      ],
+      [
+        "    function persistDownloadHistoryAfterResult(ev, resAlb) {",
+        "    function persistDownloadHistoryAfterResult(ev, resAlb, resultCard) {"
+      ],
+      [
+        "      const card = deps.ensureTrackStatusCard(\n        ev.track_no,\n        ev.title,\n        false,\n        undefined,\n        resAlb,\n      );",
+        "      const card = resultCard || deps.ensureTrackStatusCard(\n        ev.track_no,\n        ev.title,\n        false,\n        undefined,\n        resAlb,\n        String(ev.slot_track_id || \"\").trim(),\n        ap,\n      );"
+      ],
+      [
+        "        download_detail: String(ev.detail || \"\"),\n        lyric_type: \"\",",
+        "        download_detail: String(ev.detail || \"\"),\n        move_to_end: ti.isFreshAudioResult(ev),\n        lyric_type: \"\","
+      ],
+      [
+        "      reorderKeysForAlbumInOrderAll(alb);",
+        "      // Keep database/history chronology; album track number is not download time."
+      ],
+      [
+        "    function sortHistoryItemsForDisplay(items) {\n      return items.slice().sort((a, b) => {\n        const albA = (a.lyric_album || \"\").trim().toLowerCase();\n        const albB = (b.lyric_album || \"\").trim().toLowerCase();\n        if (albA !== albB) return 0;\n        const ta = discTrackSortTuple(a.audio_path || \"\", a.track_no || \"\");\n        const tb = discTrackSortTuple(b.audio_path || \"\", b.track_no || \"\");\n        if (ta.disc !== tb.disc) return ta.disc - tb.disc;\n        if (ta.track !== tb.track) return ta.track - tb.track;\n        const seqA =\n          typeof a.history_seq === \"number\" ? a.history_seq : 2147483647;\n        const seqB =\n          typeof b.history_seq === \"number\" ? b.history_seq : 2147483647;\n        if (seqA !== seqB) return seqA - seqB;\n        return String(a.title || \"\")\n          .trim()\n          .localeCompare(String(b.title || \"\").trim(), undefined, {\n            sensitivity: \"base\",\n          });\n      });\n    }\n",
+        "    function sortHistoryItemsForDisplay(items) {\n      // Backend returns history_seq ascending. Preserve it across restarts.\n      return items.slice();\n    }\n"
+      ]
+    ],
+    "qobuz_dl/routes/history_routes.py": [
+      [
+        "            download_detail=str(data.get(\"download_detail\") or \"\"),\n            lyric_type=",
+        "            download_detail=str(data.get(\"download_detail\") or \"\"),\n            move_to_end=data.get(\"move_to_end\") is True,\n            lyric_type="
       ]
     ]
   },

@@ -102,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           app=upstream/dist/Qobuz-DL-GUI.app
-          zip=output/Desktop-ARM64-R16.zip
+          zip=output/Desktop-ARM64-R17.zip
           ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
           unzip -tq "$zip"
           mkdir "$RUNNER_TEMP/unpacked"
@@ -118,9 +118,9 @@ jobs:
           cp .github/workflows/build.yml "$RUNNER_TEMP/corresponding-source/custom-build.yml"
           cp output/dependencies.txt output/requirements-lock.txt "$RUNNER_TEMP/corresponding-source/"
           cp -R audit "$RUNNER_TEMP/corresponding-source/custom-audit"
-          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R16.zip
-          unzip -tq output/Corresponding-Source-R16.zip
-          (cd output && shasum -a 256 Desktop-ARM64-R16.zip Corresponding-Source-R16.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R17.zip
+          unzip -tq output/Corresponding-Source-R17.zip
+          (cd output && shasum -a 256 Desktop-ARM64-R17.zip Corresponding-Source-R17.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
       - name: Malware scan of final application and archive
         run: |
           set -euo pipefail
@@ -131,14 +131,14 @@ jobs:
           printf 'DatabaseDirectory %s\nDatabaseMirror database.clamav.net\n' "$dbdir" > "$RUNNER_TEMP/freshclam.conf"
           freshclam --config-file="$RUNNER_TEMP/freshclam.conf" --stdout
           clamscan --version | tee output/antimalware.txt
-          clamscan --database="$dbdir" --recursive --infected --alert-exceeds-max=yes --max-filesize=256M --max-scansize=512M "$RUNNER_TEMP/unpacked/Qobuz-DL-GUI.app" output/Desktop-ARM64-R16.zip output/Corresponding-Source-R16.zip | tee -a output/antimalware.txt
+          clamscan --database="$dbdir" --recursive --infected --alert-exceeds-max=yes --max-filesize=256M --max-scansize=512M "$RUNNER_TEMP/unpacked/Qobuz-DL-GUI.app" output/Desktop-ARM64-R17.zip output/Corresponding-Source-R17.zip | tee -a output/antimalware.txt
           grep -Eq 'Infected files: +0$' output/antimalware.txt
           (cd "$RUNNER_TEMP/unpacked" && find Qobuz-DL-GUI.app -type f -print0 | xargs -0 shasum -a 256 | LC_ALL=C sort) > output/bundle-file-sha256.txt
           (cd output && shasum -a 256 antimalware.txt bundle-file-sha256.txt >> SHA256SUMS && shasum -a 256 -c SHA256SUMS)
       - name: Upload validated output
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: desktop-arm64-r16
+          name: desktop-arm64-r17
           path: output/
           if-no-files-found: error
           retention-days: 7
