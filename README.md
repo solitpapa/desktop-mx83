@@ -2,6 +2,10 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 16
+
+- Display artist names beside track number and duration in Download History and Error History. Prefer an unambiguous artist prefix in the existing filename, otherwise use saved track artist metadata. Existing titles, tags, files, download logic and lyric search identity are unchanged. No new disk scans, network requests or dependencies. Long artist names are ellipsized with a full-name tooltip.
+
 ## Custom revision 15
 
 - Read-only My Collection sidebar with explicit refresh, paginated playlists/favorites and playlist track browsing. No new credentials, no background service requests, no server-side collection writes. Explicit single-item download uses existing download pipeline and does not start other queued items; favorite artists are browse-only. Collection metadata stays in memory. Filter searches loaded items only; live account response compatibility remains to be verified. No changes to stream or content-access logic.

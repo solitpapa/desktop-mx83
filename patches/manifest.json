@@ -38,7 +38,10 @@
     "qobuz_dl/gui/js/features/history/historyFilters.js": "17cef1db471b675fc1f9dca0855e116be559ab3b",
     "tests/test_downloader_features.py": "13dac6583e5ce7a55eb229b4577da1ada95f3e58",
     "qobuz_dl/qopy.py": "a501779a4a5c47334a6cd5580d6d404bb0e599e2",
-    "qobuz_dl/routes/search_routes.py": "5dc11af6bb3136ee7db7530ab9987eafb2664d7c"
+    "qobuz_dl/routes/search_routes.py": "5dc11af6bb3136ee7db7530ab9987eafb2664d7c",
+    "qobuz_dl/gui/js/core/trackIdentity.js": "1ae2792eaec4d305c93b8d619760ec69cf094694",
+    "qobuz_dl/gui/js/features/history/historyCardRendering.js": "1f045ab534c9eea817dcd4a3e92795aa61c937a0",
+    "qobuz_dl/gui/js/features/history/historyHydratePersist.js": "e2bfa2a7a602751754122c449915182d23eaa261"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -296,7 +299,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.15\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.16\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -327,7 +330,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.115\","
+        "\"CFBundleVersion\": \"1.4.116\","
       ],
       [
         "    binaries=[],",
@@ -383,7 +386,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R15</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R16</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -740,6 +743,18 @@
       [
         "            setTimeout(() => deps.removeFromQueue(ev.url, card), 1400);",
         "            // Retain completed links until explicitly removed by the user."
+      ],
+      [
+        "            tcard.dataset.lyricArtist = String(ev.lyric_artist).trim();",
+        "            tcard.dataset.lyricArtist = String(ev.lyric_artist).trim();\n            tcard.dataset.historyArtist = String(ev.lyric_artist).trim();"
+      ],
+      [
+        "          if (tcard.dataset.trackKey) deps.addActiveDlKey(tcard.dataset.trackKey);",
+        "          g.core.trackIdentity?.applyTrackStatusSubLabel(tcard);\n          if (tcard.dataset.trackKey) deps.addActiveDlKey(tcard.dataset.trackKey);"
+      ],
+      [
+        "        if (preCard) {\n          if (typeof deps.removeDuplicateHistoryCards === \"function\") {",
+        "        if (preCard) {\n          ti?.applyTrackStatusSubLabel(preCard);\n          if (typeof deps.removeDuplicateHistoryCards === \"function\") {"
       ]
     ],
     "qobuz_dl/gui/js/features/download/queueIssueBadges.js": [
@@ -788,6 +803,10 @@
       [
         ".sidebar-results-scroll {\n    flex: 1;",
         ".collection-card { margin-bottom:12px; }\n.collection-card > summary { cursor:pointer; font-weight:600; }\n.collection-controls { display:flex; gap:6px; margin:9px 0; align-items:center; }\n.collection-controls select { min-width:0; flex:1; }\n#collection-search { width:100%; min-width:0; box-sizing:border-box; }\n#collection-status { font-size:11px; color:var(--text-muted); padding:6px 0; overflow-wrap:anywhere; }\n.collection-item { border-top:1px solid var(--border-light); padding:8px 0; }\n.collection-title { font-weight:600; font-size:13px; overflow-wrap:anywhere; }\n.collection-info { font-size:11px; color:var(--text-muted); }\n.collection-actions { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }\n#collection-more,#collection-back { margin:6px 0; }\n.sidebar-results-scroll {\n    flex: 1;"
+      ],
+      [
+        ".track-status-meta-row {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    flex-wrap: wrap;\n    min-width: 0;\n}",
+        ".track-status-meta-row {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    flex-wrap: nowrap;\n    min-width: 0;\n}\n.track-status-artist {\n    min-width: 0;\n    font-size: 10px;\n    color: var(--text-secondary);\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n.track-status-artist[hidden] { display: none; }\n.track-status-artist:not([hidden]) + .track-status-sub::before { content: \"· \"; }\n.track-status-meta-row .track-status-sub { flex-shrink: 0; white-space: nowrap; }"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -1000,6 +1019,32 @@
       [
         "        if item_type in (\"track\", \"playlist\", \"artist\") and not sid.isdecimal():",
         "        if item_type in (\"track\", \"playlist\", \"artist\") and not re.fullmatch(r\"[0-9]{1,20}\", sid):"
+      ]
+    ],
+    "qobuz_dl/gui/js/core/trackIdentity.js": [
+      [
+        "  function applyTrackStatusSubLabel(card) {",
+        "  // Display only: never change the track title, history key or lyric-search artist.\n  function historyDisplayArtist(card) {\n    if (!card || !card.dataset) return \"\";\n    const d = card.dataset;\n    const fallback = String(d.substituteLyricArtist || d.historyArtist || \"\").trim();\n    const path = String(d.audioPath || \"\").replace(/\\\\/g, \"/\");\n    if (!/\\.(flac|mp3|m4a|alac|wav)$/i.test(path)) return fallback;\n    let base = path.split(\"/\").pop().replace(/\\.[^.]+$/, \"\");\n    const title = String(d.substituteLyricTitle ||\n      card.querySelector(\".track-status-title\")?.textContent || \"\").trim();\n    if (!title) return fallback;\n    const norm = s => String(s).normalize(\"NFC\").trim().toLowerCase().replace(/\\s+/g,\" \");\n    const clean = s => norm(s).replace(/[\\\\/]/g, \"\");\n    const target = clean(title);\n    if (!target) return fallback;\n    // Prefer a complete title match over a match with trailing edition descriptors.\n    // Search all separators so artist names and titles containing \" - \" stay intact.\n    let editionMatch = \"\";\n    for (let i = base.indexOf(\" - \"); i >= 0; i = base.indexOf(\" - \", i+3)) {\n      let artist = base.slice(0,i).trim();\n      const suffix = clean(base.slice(i+3));\n      const numbered = artist.match(/^(\\d{1,4})\\s*-\\s*(.+)$/);\n      if (numbered && parseInt(numbered[1],10) === parseInt(normalizeTrackNo(d.trackNo),10)) artist = numbered[2].trim();\n      if (!artist || /^\\d+$/.test(artist) || /^various artists$/i.test(artist)) continue;\n      if (suffix === target) return artist;\n      if (!editionMatch && suffix.startsWith(target + \" (\") && /^(?:\\s*\\([^)]*\\))+$/.test(suffix.slice(target.length))) editionMatch=artist;\n    }\n    return editionMatch || fallback;\n  }\n\n  function applyTrackStatusSubLabel(card) {"
+      ],
+      [
+        "    const sub = card.querySelector(\".track-status-sub\");",
+        "    const artistEl = card.querySelector(\".track-status-artist\");\n    if (artistEl) {\n      const artist = historyDisplayArtist(card);\n      artistEl.textContent = artist;\n      artistEl.title = artist;\n      artistEl.hidden = !artist;\n    }\n    const sub = card.querySelector(\".track-status-sub\");"
+      ],
+      [
+        "  ti.applyTrackStatusSubLabel = applyTrackStatusSubLabel;",
+        "  ti.applyTrackStatusSubLabel = applyTrackStatusSubLabel;\n  ti.historyDisplayArtist = historyDisplayArtist;"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/history/historyCardRendering.js": [
+      [
+        "        <div class=\"track-status-meta-row\">\n          <span class=\"track-status-sub\"></span>",
+        "        <div class=\"track-status-meta-row\">\n          <span class=\"track-status-artist\" hidden></span>\n          <span class=\"track-status-sub\"></span>"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/history/historyHydratePersist.js": [
+      [
+        "    function applyHistoryDbItemToCard(card, it) {\n      const alb = (it.lyric_album || \"\").trim();",
+        "    function applyHistoryDbItemToCard(card, it) {\n      card.dataset.historyArtist = String(it.lyric_artist || \"\").trim();\n      const alb = (it.lyric_album || \"\").trim();"
       ]
     ]
   },
