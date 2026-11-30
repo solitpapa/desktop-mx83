@@ -79,6 +79,8 @@ jobs:
           node patches/test_clear_links_ui.cjs
           node patches/test_integrity_ui.cjs
           node patches/test_integrity_ui.cjs
+          node patches/test_collection_ui.cjs
+          node patches/test_collection_ui.cjs
       - name: Full regression suite pass 1
         working-directory: upstream
         run: python -m unittest discover -s tests -v

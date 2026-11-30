@@ -920,6 +920,34 @@
       [
         "    bindIntegrityToolbar();\n    Promise.resolve(_downloadInitReady)",
         "    bindIntegrityToolbar();\n    bindMyCollection(_downloadInitReady);\n    Promise.resolve(_downloadInitReady)"
+      ],
+      [
+        "    let loaded = false, generation = 0, viewKind = \"\", sessionMarker = \"\";",
+        "    let loaded = false, generation = 0;"
+      ],
+      [
+        "          playlist = item; filter.value = \"\"; void load(true);",
+        "          if (loading) return;\n          playlist = item; filter.value = \"\"; void load(true);"
+      ],
+      [
+        "        loaded=true; viewKind=kind.value;",
+        "        loaded=true;"
+      ],
+      [
+        "        hasMore = Boolean(data.has_more && data.next_offset > offset && (fresh.length || !data.items.length));",
+        "        hasMore = Boolean(data.has_more && Number.isInteger(data.next_offset) && data.next_offset > offset && fresh.length);"
+      ],
+      [
+        "        offset = data.next_offset;",
+        "        if (Number.isInteger(data.next_offset) && data.next_offset >= offset) offset = data.next_offset;"
+      ],
+      [
+        "        const prior = new Set(rows.map(it => it.type + \":\" + it.id));\n        const fresh = data.items.filter(it => !prior.has(it.type + \":\" + it.id));",
+        "        const prior = new Set(rows.map(it => it.type + \":\" + it.id));\n        const fresh = data.items.filter(it => {\n          const key = it.type + \":\" + it.id;\n          if (!collectionUrl(it) || prior.has(key)) return false;\n          prior.add(key);\n          return true;\n        });"
+      ],
+      [
+        "      if (reset) { rows=[]; offset=0; hasMore=false; list.replaceChildren(); }",
+        "      if (reset) { rows=[]; offset=0; hasMore=false; loaded=false; list.replaceChildren(); }"
       ]
     ],
     "qobuz_dl/gui/js/features/history/historyFilters.js": [
@@ -954,6 +982,10 @@
       [
         "    def get_user_playlists(self, limit):\n        return self.api_call(\"playlist/getUserPlaylists\", limit=limit)",
         "    def get_user_playlists(self, limit, offset=0):\n        return self.api_call(\"playlist/getUserPlaylists\", limit=limit, offset=offset)"
+      ],
+      [
+        "        elif epoint in (\"playlist/getUserPlaylists\", \"favorite/getUserFavorites\"):",
+        "        elif epoint in (\"playlist/getUserPlaylists\", \"favorite/getUserFavorites\") or (\n            epoint == \"playlist/get\" and \"limit\" in kwargs\n        ):"
       ]
     ],
     "qobuz_dl/routes/search_routes.py": [
@@ -964,6 +996,10 @@
       [
         "def register_search_routes(app, *, get_qobuz) -> None:",
         "def _collection_page(raw, kind, offset, limit):\n    \"\"\"Return only display metadata; never expose tokens or upstream URLs.\"\"\"\n    if not isinstance(raw, dict):\n        raise ValueError(\"Invalid collection response\")\n    group = raw.get(kind)\n    if not isinstance(group, dict) or not isinstance(group.get(\"items\"), list):\n        raise ValueError(\"Collection response not supported\")\n    items = group[\"items\"]\n    item_type = {\"playlists\":\"playlist\", \"tracks\":\"track\", \"albums\":\"album\", \"artists\":\"artist\"}[kind]\n    out = []\n    for item in items[:limit]:\n        if not isinstance(item, dict):\n            continue\n        sid = str(item.get(\"id\") or \"\")\n        if not re.fullmatch(r\"[A-Za-z0-9_-]{1,80}\", sid):\n            continue\n        if item_type in (\"track\", \"playlist\", \"artist\") and not sid.isdecimal():\n            continue\n        artist = item.get(\"performer\") or item.get(\"artist\") or {}\n        if not isinstance(artist, dict):\n            artist = {}\n        title = item.get(\"title\") or item.get(\"name\") or \"\"\n        out.append({\"id\":sid, \"type\":item_type, \"title\":str(title)[:500],\n                    \"artist\":str(artist.get(\"name\") or \"\")[:300],\n                    \"tracks_count\":item.get(\"tracks_count\") if type(item.get(\"tracks_count\")) is int else None})\n    consumed = min(len(items), limit)\n    total = group.get(\"total\")\n    if type(total) is not int or total < 0:\n        total = None\n    more = consumed > 0 and (offset + consumed < total if total is not None else consumed == limit)\n    return {\"items\":out, \"next_offset\":offset + consumed, \"has_more\":more, \"total\":total}\n\n\ndef register_search_routes(app, *, get_qobuz) -> None:\n    collection_lock = threading.Lock()\n\n    @app.route(\"/api/my-collection\", methods=[\"GET\"])\n    def api_my_collection():\n        qobuz = get_qobuz()\n        if not qobuz or not qobuz.client:\n            return jsonify(ok=False, error=\"Not connected to Qobuz\"), 400\n        kind = request.args.get(\"kind\", \"playlists\")\n        playlist_id = request.args.get(\"playlist_id\", \"\")\n        offset = request.args.get(\"offset\", 0, type=int)\n        limit = 50\n        if kind not in (\"playlists\", \"tracks\", \"albums\", \"artists\") or not 0 <= offset <= 100000:\n            return jsonify(ok=False, error=\"Invalid collection page\"), 400\n        if playlist_id and (kind != \"tracks\" or not re.fullmatch(r\"[0-9]{1,20}\", playlist_id)):\n            return jsonify(ok=False, error=\"Invalid playlist\"), 400\n        if not collection_lock.acquire(blocking=False):\n            return jsonify(ok=False, error=\"Collection request already in progress\"), 409\n        try:\n            client = qobuz.client\n            if playlist_id:\n                raw = client.api_call(\"playlist/get\", id=playlist_id, offset=offset, limit=limit)\n            elif kind == \"playlists\":\n                raw = client.get_user_playlists(limit, offset)\n            elif kind == \"tracks\":\n                raw = client.get_favorite_tracks(offset, limit)\n            elif kind == \"albums\":\n                raw = client.get_favorite_albums(offset, limit)\n            else:\n                raw = client.get_favorite_artists(offset, limit)\n            return jsonify(ok=True, **_collection_page(raw, kind, offset, limit))\n        except Exception as exc:\n            # Do not log upstream bodies, request URLs, or authentication values.\n            logging.warning(\"Collection read failed: %s\", type(exc).__name__)\n            return jsonify(ok=False, error=\"Collection unavailable. Check your connection or try again later.\"), 502\n        finally:\n            collection_lock.release()\n"
+      ],
+      [
+        "        if item_type in (\"track\", \"playlist\", \"artist\") and not sid.isdecimal():",
+        "        if item_type in (\"track\", \"playlist\", \"artist\") and not re.fullmatch(r\"[0-9]{1,20}\", sid):"
       ]
     ]
   },
