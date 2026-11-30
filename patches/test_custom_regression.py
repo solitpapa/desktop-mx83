@@ -293,13 +293,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR17VersionTests(unittest.TestCase):
+class CustomR18VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.17")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R17")
+        self.assertEqual(__version__, "1.4.1+custom.18")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R18")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -606,3 +606,25 @@ class CustomR17HistoryOrderTests(unittest.TestCase):
                                                move_to_end=True)
                 self.assertEqual(order(), ["B", "C", "A"])
                 self.assertEqual(len(db.list_gui_download_history()), 3)
+
+class CustomR18CollectionMetadataTests(unittest.TestCase):
+    def test_quality_year_duration_and_safe_art(self):
+        from qobuz_dl.routes.search_routes import _collection_page
+        raw={"tracks":{"items":[{"id":1,"title":"Song","version":"Extended Mix","duration":196,
+            "performer":{"name":"A"},"performers":"A, MainArtist - B, FeaturedArtist",
+            "maximum_bit_depth":24,"maximum_sampling_rate":96,"hires_streamable":True,
+            "album":{"release_date_original":"2023-02-01","image":{"large":"https://static.qobuz.com/test.jpg"}}},
+            {"id":2,"title":"Unknown","album":{"maximum_bit_depth":24,"maximum_sampling_rate":192,
+            "image":{"large":"https://evil.invalid/token"}}}]}}
+        a,b=_collection_page(raw,"tracks",0,50)["items"]
+        self.assertEqual((a["artist"],a["title"],a["duration_sec"],a["release_year"]),("A, B","Song (Extended Mix)",196,"2023"))
+        self.assertEqual((a["quality"],a["maximum_bit_depth"],a["maximum_sampling_rate"]),("HI-RES",24,96000))
+        self.assertEqual(a["cover"],"https://static.qobuz.com/test.jpg")
+        self.assertIsNone(b["quality"])
+        self.assertIsNone(b["maximum_bit_depth"])
+        self.assertNotIn("cover",b)
+    def test_catalog_quality(self):
+        from qobuz_dl.utils import catalog_quality_fields
+        self.assertEqual(catalog_quality_fields({"maximum_bit_depth":16,"maximum_sampling_rate":44.1})["quality"],"LOSSLESS")
+        self.assertEqual(catalog_quality_fields({"mime_type":"audio/mpeg"})["quality"],"MP3")
+        self.assertIsNone(catalog_quality_fields({})["quality"])

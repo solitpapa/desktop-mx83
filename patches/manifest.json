@@ -42,7 +42,8 @@
     "qobuz_dl/gui/js/core/trackIdentity.js": "1ae2792eaec4d305c93b8d619760ec69cf094694",
     "qobuz_dl/gui/js/features/history/historyCardRendering.js": "1f045ab534c9eea817dcd4a3e92795aa61c937a0",
     "qobuz_dl/gui/js/features/history/historyHydratePersist.js": "e2bfa2a7a602751754122c449915182d23eaa261",
-    "qobuz_dl/routes/history_routes.py": "5583542639ea3b2777f64bf6bf7951b1b6587f7f"
+    "qobuz_dl/routes/history_routes.py": "5583542639ea3b2777f64bf6bf7951b1b6587f7f",
+    "qobuz_dl/gui/js/features/search/searchController.js": "fc68135b48b0cb1aacfcc1b4d50eb0f93574b3af"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -300,7 +301,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.17\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.18\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -387,7 +388,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R17</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R18</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -416,6 +417,22 @@
       [
         "                <div class=\"sidebar-results-scroll\">\n                    <div id=\"search-results-container\"",
         "                <div class=\"sidebar-results-scroll\">\n                    <details class=\"card collection-card\" id=\"my-collection\">\n                        <summary>My Collection</summary>\n                        <div class=\"collection-controls\">\n                            <select id=\"collection-kind\" aria-label=\"Collection category\">\n                                <option value=\"playlists\">My Playlists</option>\n                                <option value=\"tracks\">Favorite Tracks</option>\n                                <option value=\"albums\">Favorite Albums</option>\n                                <option value=\"artists\">Favorite Artists</option>\n                            </select>\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"collection-refresh\">Refresh</button>\n                        </div>\n                        <input type=\"search\" id=\"collection-search\" class=\"search-input\" placeholder=\"Filter loaded items…\" aria-label=\"Filter loaded collection items\">\n                        <button type=\"button\" class=\"btn-secondary btn-sm hidden\" id=\"collection-back\">← Back to playlists</button>\n                        <div id=\"collection-status\" role=\"status\" aria-live=\"polite\"></div>\n                        <div id=\"collection-items\"></div>\n                        <button type=\"button\" class=\"btn-secondary btn-sm hidden\" id=\"collection-more\">Load more</button>\n                    </details>\n                    <div id=\"search-results-container\""
+      ],
+      [
+        "        </aside>\n\n        <!-- Main content -->",
+        "        </aside>\n        <div id=\"sidebar-resizer\" role=\"separator\" aria-label=\"Resize search and collection panel\" aria-orientation=\"vertical\" aria-valuemin=\"25\" aria-valuemax=\"65\" aria-valuenow=\"40\" tabindex=\"0\"></div>\n\n        <!-- Main content -->"
+      ],
+      [
+        "/gui/style.css?v=7",
+        "/gui/style.css?v=18"
+      ],
+      [
+        "/gui/js/features/search/searchController.js?v=1",
+        "/gui/js/features/search/searchController.js?v=18"
+      ],
+      [
+        "/gui/app.js?v=101",
+        "/gui/app.js?v=118"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -496,6 +513,14 @@
       [
         "                redownload=bool(getattr(self, \"redownload\", False)),",
         "                redownload=bool(getattr(self, \"redownload\", False)),\n                exact_redownload_path=getattr(self, \"exact_redownload_path\", \"\"),"
+      ],
+      [
+        "                    quality = \"HI-RES\" if i.get(\"hires_streamable\") else \"LOSSLESS\"",
+        "                    from qobuz_dl.utils import catalog_quality_fields\n                    quality = catalog_quality_fields(i)[\"quality\"]"
+      ],
+      [
+        "                if mode_dict[\"requires_extra\"] and duration_sec > 0:\n                    row[\"duration_sec\"] = duration_sec",
+        "                if mode_dict[\"requires_extra\"]:\n                    row.update(catalog_quality_fields(i))\n                    if duration_sec > 0:\n                        row[\"duration_sec\"] = duration_sec"
       ]
     ],
     "qobuz_dl/routes/download_routes.py": [
@@ -844,6 +869,22 @@
       [
         ".track-status-artist {\n    min-width: 0;\n    font-size: 10px;",
         ".track-status-artist {\n    min-width: 0;\n    flex: 0 1 auto;\n    display: inline-block;\n    font-size: 10px;"
+      ],
+      [
+        "    --sidebar-w: 385px;",
+        "    --sidebar-w: clamp(300px, 40vw, calc(100vw - 440px));"
+      ],
+      [
+        "    min-width: var(--sidebar-w);\n    background: var(--surface);",
+        "    min-width: var(--sidebar-w);\n    flex: 0 0 var(--sidebar-w);\n    box-sizing: border-box;\n    background: var(--surface);"
+      ],
+      [
+        ".main-content {\n    flex: 1;\n    min-height: 0;",
+        ".main-content {\n    flex: 1;\n    min-width: 0;\n    min-height: 0;"
+      ],
+      [
+        "#collection-search { width:100%; min-width:0; box-sizing:border-box; }",
+        "#collection-search { width:100%; min-width:0; box-sizing:border-box; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:var(--radius-sm); font:inherit; font-size:13px; padding:9px 12px; min-height:36px; appearance:none; -webkit-appearance:none; }\n#collection-search:focus { outline:2px solid var(--accent); outline-offset:-2px; }\n#sidebar-resizer { flex:0 0 7px; cursor:col-resize; touch-action:none; background:var(--border-light); z-index:3; }\n#sidebar-resizer:hover,#sidebar-resizer:focus-visible,#sidebar-resizer.dragging { background:var(--accent); outline:none; }\n#collection-items { display:grid; gap:8px; }\n.collection-result .collection-result-card { gap:8px; padding:9px; cursor:default; }\n.collection-result .result-card-art { width:52px; height:52px; }\n.collection-result .result-card-info, .collection-result:hover .result-card-info, .collection-result:focus-within .result-card-info { padding-right:0; }\n.collection-result .result-meta-text { color:var(--text-secondary); }\n.collection-result .collection-actions { flex:0 0 auto; display:flex; flex-wrap:nowrap; gap:3px; margin:0; }\n.collection-icon-btn { display:flex; align-items:center; justify-content:center; width:27px; height:29px; padding:0; flex-shrink:0; color:var(--accent); background:transparent; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; }\n.collection-icon-btn:hover,.collection-icon-btn:focus-visible { background:var(--accent); color:var(--on-accent); outline:none; }\n.badge-unknown { color:var(--text-secondary); padding:0 3px; }\n.sidebar-search .search-bar-card { padding:12px; }\n.sidebar-search #search-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; }\n.sidebar-search #search-query { grid-column:1; grid-row:1; width:100%; }\n.sidebar-search #search-btn { grid-column:2; grid-row:1; }\n.sidebar-search #search-row > .menu-select--search, .sidebar-search #search-row > .search-type-select { grid-row:2; grid-column:1 / -1; width:100%; min-width:0; }\n.sidebar-search #search-row.is-artist-browse > .menu-select--search { visibility:hidden; pointer-events:none; }"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -886,6 +927,10 @@
       [
         "    try:\n        result = subprocess.run(\n            [\"flac\", \"-sf8\", flac_file_path],\n            capture_output=True,\n            text=True,\n            check=False,\n        )",
         "    binary = flac_verifier_binary()\n    if not binary:\n        logger.warning(\"FLAC binary not found; skipping MD5 fix.\")\n        return False\n    try:\n        result = subprocess.run(\n            [binary, \"-sf8\", \"--\", str(Path(flac_file_path).resolve(strict=True))],\n            capture_output=True,\n            text=True,\n            timeout=300,\n            check=False,\n        )"
+      ],
+      [
+        "def sampling_rate_khz_for_chip(value)",
+        "def catalog_quality_fields(item):\n    \"\"\"Report only catalog evidence; album maxima are not individual track specs.\"\"\"\n    if not isinstance(item, dict):\n        item = {}\n    try:\n        bit = int(item.get(\"maximum_bit_depth\") or 0)\n    except (TypeError, ValueError, OverflowError):\n        bit = 0\n    bit = bit if bit in (16, 24, 32) else None\n    try:\n        hz = normalize_sampling_rate_hz(item.get(\"maximum_sampling_rate\"))\n        hz = int(round(hz)) if hz and 8000 <= hz <= 768000 else None\n    except (TypeError, ValueError, OverflowError):\n        hz = None\n    mime = str(item.get(\"mime_type\") or \"\").lower()\n    aq = str(item.get(\"audio_quality\") or \"\").strip().lower()\n    if \"mpeg\" in mime or aq in (\"5\", \"mp3\"):\n        tier = \"MP3\"\n        bit = None\n    elif item.get(\"hires_streamable\") is True or (bit and bit > 16) or (hz and hz > 44100):\n        tier = \"HI-RES\"\n    elif \"flac\" in mime or bit == 16 or item.get(\"hires_streamable\") is False:\n        tier = \"LOSSLESS\"\n    else:\n        tier = None\n    return {\"quality\": tier, \"maximum_bit_depth\": bit, \"maximum_sampling_rate\": hz}\n\n\ndef sampling_rate_khz_for_chip(value)"
       ]
     ],
     "qobuz_dl/services/qobuz_session.py": [
@@ -1004,6 +1049,38 @@
       [
         "      if (reset) { rows=[]; offset=0; hasMore=false; list.replaceChildren(); }",
         "      if (reset) { rows=[]; offset=0; hasMore=false; loaded=false; list.replaceChildren(); }"
+      ],
+      [
+        "    function button(label, fn) {\n      const b = document.createElement(\"button\");\n      b.type = \"button\"; b.className = \"btn-secondary btn-sm\"; b.textContent = label;\n      b.addEventListener(\"click\", fn);\n      return b;\n    }",
+        "    function button(label, fn) {\n      const icons = {\n        \"View\": '<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>',\n        \"Add to Queue\": '<path d=\"M3 5h12M3 10h12M3 15h8M18 10v8M14 14h8\"/>',\n        \"Download\": '<path d=\"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4\"/>'\n      };\n      const b = document.createElement(\"button\");\n      b.type = \"button\"; b.className = \"collection-icon-btn\";\n      b.setAttribute(\"aria-label\", label);\n      b.setAttribute(\"data-tip\", label);\n      b.innerHTML = '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">' + icons[label] + '</svg>';\n      b.addEventListener(\"click\", fn);\n      return b;\n    }"
+      ],
+      [
+        "        const row = document.createElement(\"div\"); row.className = \"collection-item\";\n        const title = document.createElement(\"div\"); title.className = \"collection-title\";\n        title.textContent = item.title || item.id;\n        const info = document.createElement(\"div\"); info.className = \"collection-info\";\n        info.textContent = [item.artist, item.tracks_count == null ? \"\" : item.tracks_count + \" tracks\"].filter(Boolean).join(\" · \");\n        const actions = document.createElement(\"div\"); actions.className = \"collection-actions\";",
+        "        const actions = [];"
+      ],
+      [
+        "        row.append(title, info, actions); list.append(row);",
+        "        const row = QG.features.search.buildCollectionRow({\n          ...item, url, display_title: item.title || item.id,\n          display_subtitle: item.artist || \"\", tracks: item.tracks_count\n        }, actions);\n        list.append(row);"
+      ],
+      [
+        "    bindMyCollection(_downloadInitReady);",
+        "    bindSidebarResize();\n    bindMyCollection(_downloadInitReady);"
+      ],
+      [
+        "if (item.type === \"playlist\") actions.append(button(\"View\",",
+        "if (item.type === \"playlist\") actions.push(button(\"View\","
+      ],
+      [
+        "          actions.append(button(\"Add to Queue\",",
+        "          actions.push(button(\"Add to Queue\","
+      ],
+      [
+        "          actions.append(button(\"Download\",",
+        "          actions.push(button(\"Download\","
+      ],
+      [
+        "  function collectionUrl(item) {",
+        "  function bindSidebarResize() {\n    const root = document.getElementById(\"app\");\n    const handle = document.getElementById(\"sidebar-resizer\");\n    if (!root || !handle) return;\n    const key = \"qobuz_custom_sidebar_ratio_v1\";\n    let ratio = .40;\n    try {\n      const saved = Number(localStorage.getItem(key));\n      if (saved >= .25 && saved <= .65) ratio = saved;\n    } catch (_) {}\n    function apply() {\n      const width = root.clientWidth;\n      if (!width) return;\n      const max = Math.max(300, width - 440);\n      const px = Math.max(300, Math.min(max, Math.round(width * ratio)));\n      root.style.setProperty(\"--sidebar-w\", px + \"px\");\n      handle.setAttribute(\"aria-valuenow\", String(Math.round(px / width * 100)));\n    }\n    function setFromX(x) {\n      const width = root.clientWidth;\n      if (!width) return;\n      ratio = Math.min(.65, Math.max(.25, (x - root.getBoundingClientRect().left) / width));\n      apply();\n    }\n    function save() { try { localStorage.setItem(key, String(ratio)); } catch (_) {} }\n    handle.addEventListener(\"pointerdown\", e => {\n      if (e.button !== 0) return;\n      e.preventDefault();\n      handle.setPointerCapture(e.pointerId);\n      handle.classList.add(\"dragging\");\n      setFromX(e.clientX);\n    });\n    handle.addEventListener(\"pointermove\", e => {\n      if (handle.hasPointerCapture(e.pointerId)) setFromX(e.clientX);\n    });\n    handle.addEventListener(\"lostpointercapture\", () => { handle.classList.remove(\"dragging\"); save(); });\n    handle.addEventListener(\"keydown\", e => {\n      if (![\"ArrowLeft\",\"ArrowRight\",\"Home\"].includes(e.key)) return;\n      e.preventDefault();\n      ratio = e.key === \"Home\" ? .40 : Math.max(.25, Math.min(.65, ratio + (e.key === \"ArrowRight\" ? .025 : -.025)));\n      apply(); save();\n    });\n    window.addEventListener(\"resize\", apply);\n    if (typeof ResizeObserver !== \"undefined\") new ResizeObserver(apply).observe(root);\n    apply();\n  }\n\n  function collectionUrl(item) {"
       ]
     ],
     "qobuz_dl/gui/js/features/history/historyFilters.js": [
@@ -1056,6 +1133,14 @@
       [
         "        if item_type in (\"track\", \"playlist\", \"artist\") and not sid.isdecimal():",
         "        if item_type in (\"track\", \"playlist\", \"artist\") and not re.fullmatch(r\"[0-9]{1,20}\", sid):"
+      ],
+      [
+        "    \"\"\"Return only display metadata; never expose tokens or upstream URLs.\"\"\"",
+        "    \"\"\"Return only display metadata and allowlisted HTTPS artwork, never credentials.\"\"\"\n    from urllib.parse import urlsplit\n    from qobuz_dl.track_artists import track_artist_names\n    from qobuz_dl.utils import catalog_quality_fields\n\n    def safe_cover(value):\n        if not isinstance(value, str) or len(value) > 2048:\n            return \"\"\n        try:\n            u = urlsplit(value)\n            if (u.scheme == \"https\" and u.hostname and\n                    (u.hostname == \"qobuz.com\" or u.hostname.endswith(\".qobuz.com\")) and\n                    not u.username and not u.password and not u.query and not u.fragment):\n                return value\n        except ValueError:\n            pass\n        return \"\""
+      ],
+      [
+        "        out.append({\"id\":sid, \"type\":item_type, \"title\":str(title)[:500],\n                    \"artist\":str(artist.get(\"name\") or \"\")[:300],\n                    \"tracks_count\":item.get(\"tracks_count\") if type(item.get(\"tracks_count\")) is int else None})",
+        "        album = item.get(\"album\") if isinstance(item.get(\"album\"), dict) else {}\n        source = album if item_type == \"track\" else item\n        image = source.get(\"image\")\n        candidates = [image.get(k) for k in (\"large\", \"medium\", \"small\", \"thumbnail\")] if isinstance(image, dict) else [image]\n        if item_type == \"playlist\" and isinstance(item.get(\"images300\"), list):\n            candidates += item[\"images300\"][:4]\n        if item_type == \"artist\":\n            candidates.append(item.get(\"picture\"))\n        cover = next((v for v in map(safe_cover, candidates) if v), \"\")\n        release_date = item.get(\"release_date_original\") or item.get(\"release_date_stream\") or album.get(\"release_date_original\") or album.get(\"release_date_stream\")\n        year = release_date[:4] if isinstance(release_date, str) and re.match(r\"^\\d{4}\", release_date) else \"\"\n        duration = item.get(\"duration\")\n        duration = duration if type(duration) is int and duration > 0 else None\n        name = str(artist.get(\"name\") or \"\")\n        if item_type == \"track\":\n            name = \", \".join(track_artist_names(item, name))\n            version = item.get(\"version\")\n            if isinstance(version, str) and version.strip() and version.strip().casefold() not in str(title).casefold():\n                title = str(title) + \" (\" + version.strip() + \")\"\n        row = {\"id\":sid, \"type\":item_type, \"title\":str(title)[:500],\n               \"artist\":name[:1000], \"tracks_count\":item.get(\"tracks_count\") if type(item.get(\"tracks_count\")) is int else None}\n        if cover:\n            row[\"cover\"] = cover\n        if year:\n            row[\"release_year\"] = year\n        if duration:\n            row[\"duration_sec\"] = duration\n        if item_type in (\"track\", \"album\"):\n            row.update(catalog_quality_fields(item))\n            row[\"explicit\"] = _attach_explicit_flag(item)\n        out.append(row)"
       ]
     ],
     "qobuz_dl/gui/js/core/trackIdentity.js": [
@@ -1124,6 +1209,48 @@
       [
         "            download_detail=str(data.get(\"download_detail\") or \"\"),\n            lyric_type=",
         "            download_detail=str(data.get(\"download_detail\") or \"\"),\n            move_to_end=data.get(\"move_to_end\") is True,\n            lyric_type="
+      ]
+    ],
+    "qobuz_dl/gui/js/features/search/searchController.js": [
+      [
+        "  function _buildSearchResultRow(r, i) {\n    const tipHires =\n      \"Hi-Res lossless on Qobuz, above CD quality; up to 24-bit / 192 kHz.\";\n    const tipLossless =\n      \"CD-quality lossless on Qobuz, 16-bit / 44.1 kHz FLAC.\";\n    const tipMp3 = \"Lossy stream (e.g. ~320 kbps), not lossless.\";",
+        "  function catalogQualityTip(r) {\n    const bit = Number(r.maximum_bit_depth);\n    const rate = Number(r.maximum_sampling_rate);\n    const specs = [];\n    if ([16,24,32].includes(bit)) specs.push(bit + \"-bit\");\n    if (Number.isFinite(rate) && rate > 0) specs.push((rate >= 1000 ? rate / 1000 : rate) + \" kHz\");\n    const classification = r.quality === \"HI-RES\" ? \"Hi-Res lossless (FLAC)\" :\n      r.quality === \"LOSSLESS\" ? \"Lossless (FLAC)\" :\n      r.quality === \"MP3\" ? \"MP3 — lossy\" : \"Audio quality unknown\";\n    return classification + (specs.length ? \" · \" + specs.join(\" / \") : \" · Exact specs not provided\") +\n      \" · Catalog availability, not verified downloaded file.\";\n  }\n\n  function _buildSearchResultRow(r, i, collectionActions) {\n    const qualityTip = catalogQualityTip(r);"
+      ],
+      [
+        "    img.src = r.cover || fallback;",
+        "    img.loading = \"lazy\";\n    img.decoding = \"async\";\n    img.referrerPolicy = \"no-referrer\";\n    img.src = r.cover || fallback;"
+      ],
+      [
+        "    titleEl.textContent = lineTitle;",
+        "    titleEl.textContent = lineTitle;\n    titleEl.title = lineTitle;"
+      ],
+      [
+        "      artistSpan.textContent = lineArtist;",
+        "      artistSpan.textContent = lineArtist;\n      artistSpan.title = lineArtist;"
+      ],
+      [
+        "      } else if (r.type !== \"artist\" && r.type !== \"playlist\") {\n        badgeClass += \" badge-mp3\";\n        badgeContent = \"MP3\";\n      }",
+        "      } else if (r.quality === \"MP3\") {\n        badgeClass += \" badge-mp3\";\n        badgeContent = \"MP3\";\n      } else if (r.type === \"track\" || r.type === \"album\") {\n        badgeClass += \" badge-unknown\";\n        badgeContent = \"?\";\n      }"
+      ],
+      [
+        "badge.setAttribute(\"data-tip\", tipHires);",
+        "badge.setAttribute(\"data-tip\", qualityTip);\n        badge.setAttribute(\"aria-label\", qualityTip);\n        badge.tabIndex = 0;"
+      ],
+      [
+        "badge.setAttribute(\"data-tip\", tipLossless);",
+        "badge.setAttribute(\"data-tip\", qualityTip);\n        badge.setAttribute(\"aria-label\", qualityTip);\n        badge.tabIndex = 0;"
+      ],
+      [
+        "badge.setAttribute(\"data-tip\", tipMp3);",
+        "badge.setAttribute(\"data-tip\", qualityTip);\n        badge.setAttribute(\"aria-label\", qualityTip);\n        badge.tabIndex = 0;"
+      ],
+      [
+        "    const addBtn = document.createElement(\"button\");\n    addBtn.className = \"result-add-btn\";",
+        "    if (collectionActions) {\n      row.classList.add(\"collection-result\");\n      item.classList.add(\"collection-result-card\");\n      const actions = document.createElement(\"div\");\n      actions.className = \"collection-actions\";\n      for (const action of collectionActions) actions.appendChild(action);\n      item.appendChild(actions);\n      row.appendChild(item);\n      return row;\n    }\n\n    const addBtn = document.createElement(\"button\");\n    addBtn.className = \"result-add-btn\";"
+      ],
+      [
+        "  features.search.init = initSearch;",
+        "  features.search.init = initSearch;\n  features.search.buildCollectionRow = (r, actions) => _buildSearchResultRow(r, 0, actions);\n  features.search.catalogQualityTip = catalogQualityTip;"
       ]
     ]
   },

@@ -2,6 +2,10 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 18
+
+- Reuse the search result card for My Collection. Show track artwork from allowlisted Qobuz HTTPS URLs, full credited artists, version, duration, year and catalog quality with detailed hover information when provided. No per-track metadata requests; artwork loads lazily. Unknown track specs remain unknown rather than copying album maxima. Resizable sidebar remembers its ratio locally. Collection actions remain explicit and isolated. Installable archive is separate from audit and corresponding source.
+
 ## Custom revision 17
 
 - Successful audio downloads, including explicit history Redownload, move the existing history entry to the bottom using a new persisted sequence. Existing-file skips, lyrics-only updates and failed attempts do not change chronology. Hydration preserves database order rather than album track order. Retains the existing lyric status and confidence chips; improves artist extraction for sanitized titles and numbered multidisc filenames. No change to account access, network dependencies or download-file validation.
