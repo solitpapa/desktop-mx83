@@ -692,7 +692,7 @@
       ],
       [
         "    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)\n    return integrity_result",
-        "    if options[\"fix_md5s\"]:\n        flac_fix_md5s(filename)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(filename, qobuz_item.get(\"duration\"))\n    os.rename(filename, final_name)\n    return integrity_result"
+        "    if options[\"fix_md5s\"]:\n        # Re-encode a private .flac staging file, not the .tmp transfer path.\n        # Publish only after repair and verification have completed.\n        import tempfile\n        with tempfile.TemporaryDirectory(prefix=\".md5-\", dir=os.path.dirname(os.path.abspath(filename))) as temp:\n            repair = os.path.join(temp, \"audio.flac\")\n            os.replace(filename, repair)\n            if not flac_fix_md5s(repair):\n                raise OSError(\"FLAC integrity: optional MD5 repair failed\")\n            if options[\"verify_flac_integrity\"]:\n                verify_flac_integrity(repair, qobuz_item.get(\"duration\"))\n            os.replace(repair, final_name)\n    else:\n        os.rename(filename, final_name)\n    return integrity_result"
       ]
     ],
     "qobuz_dl/gui/js/features/queue/queueInternals.js": [
@@ -787,6 +787,10 @@
       [
         "    if not audio.info.md5_signature:\n        logger.warning(\"FLAC stream verified; stored audio MD5 absent\")",
         "    # The reference decoder has verified the declared sample count, when nonzero.\n    # Provider durations are often rounded; allow a small tolerance and skip absent values.\n    if (type(expected_duration) in (int, float) and 0 < expected_duration < 604800\n            and audio.info.total_samples > 0 and audio.info.sample_rate > 0):\n        actual = audio.info.total_samples / audio.info.sample_rate\n        if abs(actual - expected_duration) > 3.0:\n            raise FLACIntegrityError(\n                f\"FLAC integrity verification failed: duration {actual:.2f}s vs expected {expected_duration:.2f}s\"\n            )\n    if not audio.info.md5_signature:\n        logger.warning(\"FLAC stream verified; stored audio MD5 absent\")"
+      ],
+      [
+        "    try:\n        result = subprocess.run(\n            [\"flac\", \"-sf8\", flac_file_path],\n            capture_output=True,\n            text=True,\n            check=False,\n        )",
+        "    binary = flac_verifier_binary()\n    if not binary:\n        logger.warning(\"FLAC binary not found; skipping MD5 fix.\")\n        return False\n    try:\n        result = subprocess.run(\n            [binary, \"-sf8\", \"--\", str(Path(flac_file_path).resolve(strict=True))],\n            capture_output=True,\n            text=True,\n            timeout=300,\n            check=False,\n        )"
       ]
     ],
     "qobuz_dl/services/qobuz_session.py": [

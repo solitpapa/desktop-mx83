@@ -503,3 +503,23 @@ class CustomR14DurationTests(unittest.TestCase):
                 tag_flac(str(p), root, str(target), track, track["album"],
                          tag_options={"verify_flac_integrity":True})
             self.assertEqual(target.read_bytes(), original)
+
+
+    def test_optional_md5_repair_stages_flac_not_transfer_tmp(self):
+        from mutagen.flac import FLAC
+        from qobuz_dl.metadata import tag_flac
+        with tempfile.TemporaryDirectory() as root:
+            p = CustomR11IntegrityTests().make_flac(root)
+            raw = bytearray(p.read_bytes())
+            raw[26:42] = b"\x00" * 16
+            p.write_bytes(raw)
+            transfer = Path(root, ".01.tmp")
+            p.rename(transfer)
+            target = Path(root, "original.flac")
+            track = {"title":"Synthetic", "duration":1, "performer":{"name":"Artist"}, "album":{"title":"Album","artist":{"name":"Artist"}}}
+            self.assertEqual(tag_flac(str(transfer), root, str(target), track, track["album"],
+                tag_options={"verify_flac_integrity":True,"fix_md5s":True}), "stream-only")
+            self.assertTrue(FLAC(target).info.md5_signature)
+            self.assertFalse(transfer.exists())
+            self.assertFalse(list(Path(root).glob(".md5-*")))
+            self.assertFalse(Path(root, ".01.flac").exists())
