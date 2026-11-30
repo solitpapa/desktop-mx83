@@ -128,6 +128,58 @@
       [
         "                if getattr(self, \"redownload\", False) and os.path.isfile(final_file):",
         "                if (getattr(self, \"redownload\", False) and os.path.isfile(final_file)) or (not tag_mp3 and self.tag_options.get(\"verify_flac_integrity\", False)):"
+      ],
+      [
+        "from qobuz_dl.utils import get_album_artist",
+        "from qobuz_dl.utils import get_album_artist, FLACIntegrityError\nfrom qobuz_dl.db import record_flac_integrity"
+      ],
+      [
+        "        redownload: bool = False,\n    ):",
+        "        redownload: bool = False,\n        exact_redownload_path: str = \"\",\n    ):"
+      ],
+      [
+        "        self.redownload = bool(redownload)",
+        "        self.redownload = bool(redownload)\n        self.exact_redownload_path = exact_redownload_path"
+      ],
+      [
+        "            dirn = os.path.join(self.path, sanitized_title)\n\n            if self._cooperative_stop_is_set():",
+        "            dirn = (os.path.dirname(self.exact_redownload_path) if self.exact_redownload_path\n                    else os.path.join(self.path, sanitized_title))\n\n            if self._cooperative_stop_is_set():"
+      ],
+      [
+        "        base_final_stem = os.path.join(root_dir, formatted_path)[:250]\n        final_file = base_final_stem + extension",
+        "        exact_target = getattr(self, \"exact_redownload_path\", \"\")\n        if exact_target and (not is_track or is_mp3 or stream_track_id):\n            raise ValueError(\"Exact redownload requires an original FLAC track\")\n        base_final_stem = (exact_target[:-5] if exact_target else\n                           os.path.join(root_dir, formatted_path)[:250])\n        final_file = exact_target or (base_final_stem + extension)"
+      ],
+      [
+        "                attempt_mp3 = int(q) == 5\n                attempt_final = base_final_stem + (\".mp3\" if attempt_mp3 else extension)",
+        "                attempt_mp3 = int(q) == 5\n                if exact_target and attempt_mp3:\n                    continue\n                attempt_final = exact_target or (base_final_stem + (\".mp3\" if attempt_mp3 else extension))"
+      ],
+      [
+        "            tag_error = None\n            staged_file = None",
+        "            tag_error = None\n            integrity_status = \"not-verified\"\n            integrity_error = \"\"\n            had_previous_file = os.path.isfile(final_file)\n            staged_file = None"
+      ],
+      [
+        "                tag_function(\n                    filename,\n                    tag_root,\n                    staged_file or final_file,",
+        "                integrity_status = tag_function(\n                    filename,\n                    tag_root,\n                    staged_file or final_file,"
+      ],
+      [
+        "            except Exception as e:\n                tag_error = str(e)\n                logger.error(f\"{RED}Error tagging the file: {e}\", exc_info=True)",
+        "            except Exception as e:\n                tag_error = str(e)\n                if isinstance(e, FLACIntegrityError):\n                    integrity_error = \"integrity-failed\"\n                elif \"FLAC integrity\" in tag_error:\n                    integrity_error = \"verification-error\"\n                logger.error(f\"{RED}Error tagging the file: {e}\", exc_info=True)"
+      ],
+      [
+        "                fail_detail = tag_error or \"Download file missing after save\"\n                if os.path.isfile(filename):",
+        "                fail_detail = tag_error or \"Download file missing after save\"\n                if not tag_mp3:\n                    record_flac_integrity(final_file, integrity_error or \"redownload-failed\",\n                        track_id=str(track_metadata.get(\"id\") or \"\"), title=track_title,\n                        attempt=True, previous_kept=had_previous_file and os.path.isfile(final_file),\n                        detail=fail_detail)\n                if os.path.isfile(filename):"
+      ],
+      [
+        "            if (\n                self.convert_to_alac\n                and not tag_mp3",
+        "            if not tag_mp3:\n                record_flac_integrity(final_file, integrity_status or \"not-verified\",\n                    track_id=str(track_metadata.get(\"id\") or \"\"), title=track_title, attempt=True)\n            if (\n                self.convert_to_alac\n                and not tag_mp3"
+      ],
+      [
+        "        except ConnectionError as e:\n            fail_detail = str(e)\n            if os.path.isfile(filename):",
+        "        except ConnectionError as e:\n            fail_detail = str(e)\n            if getattr(self, \"redownload\", False) and not is_mp3:\n                record_flac_integrity(final_file, \"redownload-failed\",\n                    track_id=str(track_metadata.get(\"id\") or \"\"), title=track_title,\n                    attempt=True, previous_kept=os.path.isfile(final_file), detail=fail_detail)\n            if os.path.isfile(filename):"
+      ],
+      [
+        "            if (stream_track_id or getattr(self, \"redownload\", False)) and os.path.isfile(missing_file):",
+        "            if not exact_target and (stream_track_id or getattr(self, \"redownload\", False)) and os.path.isfile(missing_file):"
       ]
     ],
     "qobuz_dl/routes/auth_routes.py": [
@@ -178,6 +230,10 @@
       [
         "        webview.create_window(\n            \"Qobuz-DL\",",
         "        webview.create_window(\n            APP_DISPLAY_TITLE,"
+      ],
+      [
+        "    ctx_finish_url=_ctx_finish_url,\n)",
+        "    ctx_finish_url=_ctx_finish_url,\n    integrity_path_allowed=_audio_path_allowed_for_lyrics_attach,\n    integrity_root=_config_download_root_resolved,\n)"
       ]
     ],
     "qobuz_dl/gui_preferences.py": [
@@ -309,6 +365,10 @@
       [
         "            \"ALTER TABLE gui_download_history ADD COLUMN substitute_lyric_explicit INTEGER\"\n        )\n\n\ndef _backfill_gui_download_history_history_seq",
         "            \"ALTER TABLE gui_download_history ADD COLUMN substitute_lyric_explicit INTEGER\"\n        )\n    # MAX(history_seq) is evaluated for every history upsert.\n    conn.execute(\n        \"CREATE INDEX IF NOT EXISTS idx_gui_history_seq \"\n        \"ON gui_download_history(history_seq)\"\n    )\n\n\ndef _backfill_gui_download_history_history_seq"
+      ],
+      [
+        "def create_db(db_path):",
+        "def _integrity_table(conn):\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS flac_integrity (\"\n        \"audio_path TEXT PRIMARY KEY, track_id TEXT NOT NULL DEFAULT '', \"\n        \"title TEXT NOT NULL DEFAULT '', file_status TEXT NOT NULL DEFAULT 'not-verified', \"\n        \"file_checked_at TEXT, attempt_status TEXT NOT NULL DEFAULT '', \"\n        \"attempt_checked_at TEXT, previous_kept INTEGER NOT NULL DEFAULT 0, \"\n        \"detail TEXT NOT NULL DEFAULT '')\"\n    )\n\n\ndef record_flac_integrity(path, status, *, track_id=\"\", title=\"\", attempt=False,\n                          previous_kept=False, detail=\"\"):\n    \"\"\"Keep the last actual file check separate from an unsuccessful replacement.\"\"\"\n    if status not in {\"md5-and-stream\", \"stream-only\", \"integrity-failed\",\n                      \"not-verified\", \"verification-error\", \"redownload-failed\"}:\n        raise ValueError(\"Invalid integrity status\")\n    p = str(Path(path).resolve())\n    try:\n        with sqlite3.connect(get_qobuz_db_path(), timeout=10) as conn:\n            _integrity_table(conn)\n            conn.execute(\n                \"INSERT INTO flac_integrity(audio_path,track_id,title) VALUES(?,?,?) \"\n                \"ON CONFLICT(audio_path) DO UPDATE SET \"\n                \"track_id=CASE WHEN excluded.track_id<>'' THEN excluded.track_id ELSE track_id END,\"\n                \"title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE title END\",\n                (p, str(track_id or \"\"), str(title or \"\")),\n            )\n            if attempt:\n                conn.execute(\n                    \"UPDATE flac_integrity SET attempt_status=?,attempt_checked_at=CURRENT_TIMESTAMP,\"\n                    \"previous_kept=?,detail=? WHERE audio_path=?\",\n                    (status, int(previous_kept), str(detail)[:500], p),\n                )\n            if not attempt or status in (\"md5-and-stream\", \"stream-only\", \"not-verified\"):\n                conn.execute(\n                    \"UPDATE flac_integrity SET file_status=?,file_checked_at=CURRENT_TIMESTAMP \"\n                    \"WHERE audio_path=?\", (status, p),\n                )\n    except sqlite3.Error:\n        logger.exception(\"Could not save local FLAC integrity result\")\n\n\ndef list_flac_integrity():\n    with sqlite3.connect(get_qobuz_db_path(), timeout=10) as conn:\n        conn.row_factory = sqlite3.Row\n        _integrity_table(conn)\n        return [dict(row) for row in conn.execute(\n            \"SELECT * FROM flac_integrity ORDER BY audio_path COLLATE NOCASE\"\n        )]\n\n\ndef select_history_redownload(path, rows, allowed):\n    \"\"\"Only an unambiguous original FLAC in the permitted library may be replaced.\"\"\"\n    p = Path(path).expanduser()\n    if not p.is_absolute() or p.is_symlink() or p.suffix.lower() != \".flac\":\n        raise ValueError(\"Select an existing original FLAC file\")\n    p = p.resolve(strict=True)\n    if not p.is_file() or not allowed(str(p)):\n        raise ValueError(\"File is outside the configured library\")\n    matches = [it for it in rows if it.get(\"audio_path\") == str(p)]\n    if len(matches) != 1:\n        raise ValueError(\"No unambiguous history entry for this file\")\n    row = matches[0]\n    sid = str(row.get(\"slot_track_id\") or \"\")\n    if (row.get(\"download_status\") != \"downloaded\" or\n            not re.fullmatch(r\"[0-9]{1,20}\", sid) or\n            row.get(\"attach_search_eligible\") or row.get(\"substitute_lyric_title\")):\n        raise ValueError(\"Original track identity unavailable or replacement track\")\n    return str(p), sid\n\n\ndef create_db(db_path):"
       ]
     ],
     "qobuz_dl/core.py": [
@@ -343,6 +403,10 @@
       [
         "            \"fix_md5s\": self.fix_md5s,",
         "            \"fix_md5s\": self.fix_md5s,\n            \"verify_flac_integrity\": bool(verify_flac_integrity),"
+      ],
+      [
+        "                redownload=bool(getattr(self, \"redownload\", False)),",
+        "                redownload=bool(getattr(self, \"redownload\", False)),\n                exact_redownload_path=getattr(self, \"exact_redownload_path\", \"\"),"
       ]
     ],
     "qobuz_dl/routes/download_routes.py": [
@@ -357,6 +421,22 @@
       [
         "        \"fix_md5s\": data.get(\"fix_md5s\", False),",
         "        \"fix_md5s\": data.get(\"fix_md5s\", False),\n        \"verify_flac_integrity\": data.get(\"verify_flac_integrity\", True),"
+      ],
+      [
+        "import configparser\n",
+        "import configparser\nimport csv\nimport os\nfrom pathlib import Path\nfrom qobuz_dl import db\nfrom qobuz_dl.utils import verify_flac_integrity, FLACIntegrityError, flac_verifier_binary\n"
+      ],
+      [
+        "    ctx_finish_url,\n) -> None:",
+        "    ctx_finish_url,\n    integrity_path_allowed=None,\n    integrity_root=None,\n) -> None:\n    scan = {\"active\": False, \"checked\": 0, \"error\": \"\"}\n    start_lock = threading.Lock()\n\n    @app.route(\"/api/flac-integrity\", methods=[\"GET\"])\n    def api_flac_integrity():\n        return jsonify(ok=True, scan=dict(scan), items=db.list_flac_integrity())\n\n    @app.route(\"/api/flac-integrity/scan\", methods=[\"POST\"])\n    def api_flac_integrity_scan():\n        if not integrity_root or not integrity_path_allowed:\n            return jsonify(ok=False, error=\"Library root unavailable\"), 400\n        root = Path(integrity_root()).resolve()\n        if not root.is_dir() or root in (Path.home().resolve(), Path(root.anchor)):\n            return jsonify(ok=False, error=\"Select a dedicated download folder\"), 400\n        if not flac_verifier_binary():\n            return jsonify(ok=False, error=\"FLAC verifier unavailable\"), 400\n        with start_lock:\n            if scan[\"active\"] or state[\"download_active\"]:\n                return jsonify(ok=False, error=\"Download or verification in progress\"), 409\n            scan.update(active=True, checked=0, error=\"\")\n\n        def verify_all():\n            try:\n                for folder, dirs, names in os.walk(root, followlinks=False):\n                    dirs[:] = [d for d in dirs if not d.startswith(\".\") and\n                               not (Path(folder) / d).is_symlink()]\n                    for name in names:\n                        p = Path(folder) / name\n                        if name.startswith(\".\") or p.suffix.lower() != \".flac\":\n                            continue\n                        if p.is_symlink() or not p.is_file() or not integrity_path_allowed(str(p)):\n                            continue\n                        try:\n                            result = verify_flac_integrity(p)\n                        except FLACIntegrityError:\n                            result = \"integrity-failed\"\n                        except Exception:\n                            result = \"verification-error\"\n                        db.record_flac_integrity(p, result)\n                        scan[\"checked\"] += 1\n            except Exception as exc:\n                scan[\"error\"] = type(exc).__name__\n                logging.exception(\"Library verification failed\")\n            finally:\n                scan[\"active\"] = False\n\n        threading.Thread(target=verify_all, daemon=True).start()\n        return jsonify(ok=True)\n\n    @app.route(\"/api/flac-integrity/export\", methods=[\"POST\"])\n    def api_flac_integrity_export():\n        if not integrity_root:\n            return jsonify(ok=False, error=\"Library root unavailable\"), 400\n        root = Path(integrity_root()).resolve()\n        if not root.is_dir() or root in (Path.home().resolve(), Path(root.anchor)):\n            return jsonify(ok=False, error=\"Select a dedicated download folder\"), 400\n        # Exclusive new report, never overwrite an existing file or follow a link.\n        import tempfile\n        fields = [\"audio_path\", \"track_id\", \"title\", \"file_status\", \"file_checked_at\",\n                  \"attempt_status\", \"attempt_checked_at\", \"previous_kept\", \"detail\"]\n        def csv_safe(value):\n            v = str(value if value is not None else \"\")\n            return \"'\" + v if v.lstrip().startswith((\"=\", \"+\", \"-\", \"@\")) or v.startswith((\"\\t\", \"\\r\", \"\\n\")) else v\n        with tempfile.NamedTemporaryFile(mode=\"w\", encoding=\"utf-8-sig\", newline=\"\",\n                prefix=\"FLAC-integrity-\", suffix=\".csv\", dir=root, delete=False) as report:\n            writer = csv.DictWriter(report, fieldnames=fields)\n            writer.writeheader()\n            for row in db.list_flac_integrity():\n                writer.writerow({key: csv_safe(row.get(key)) for key in fields})\n        return jsonify(ok=True, path=report.name)\n"
+      ],
+      [
+        "        overrides = _download_overrides(data)\n\n        def run():\n            state[\"download_active\"] = True",
+        "        overrides = _download_overrides(data)\n        exact_path = \"\"\n        if data.get(\"history_redownload_path\"):\n            if data.get(\"redownload_confirmed\") is not True or not integrity_path_allowed:\n                return jsonify(ok=False, error=\"Explicit confirmation required\"), 400\n            try:\n                exact_path, sid = db.select_history_redownload(\n                    data[\"history_redownload_path\"], db.list_gui_download_history(), integrity_path_allowed)\n            except (ValueError, OSError, TypeError) as exc:\n                return jsonify(ok=False, error=str(exc)), 400\n            urls = [\"https://play.qobuz.com/track/\" + sid]\n            if str(overrides.get(\"quality\")) == \"5\":\n                return jsonify(ok=False, error=\"Select a FLAC quality first\"), 400\n            overrides.update(convert_to_alac=False, verify_flac_integrity=True, fix_md5s=False)\n        with start_lock:\n            if scan[\"active\"] or state[\"download_active\"]:\n                return jsonify(ok=False, error=\"Download or verification in progress\"), 409\n            state[\"download_active\"] = True\n\n        def run():"
+      ],
+      [
+        "                tmp.redownload = data.get(\"redownload_confirmed\") is True",
+        "                tmp.redownload = data.get(\"redownload_confirmed\") is True\n                tmp.exact_redownload_path = exact_path"
       ]
     ],
     "qobuz_dl/gui/js/features/download/downloadStartPause.js": [
@@ -491,6 +571,10 @@
       [
         "    audio.save()\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)",
         "    audio.save()\n    if options[\"verify_flac_integrity\"]:\n        verify_flac_integrity(filename)\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)"
+      ],
+      [
+        "    audio.save()\n    if options[\"verify_flac_integrity\"]:\n        verify_flac_integrity(filename)\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)",
+        "    audio.save()\n    integrity_result = \"not-verified\"\n    if options[\"verify_flac_integrity\"]:\n        integrity_result = verify_flac_integrity(filename)\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)\n    return integrity_result"
       ]
     ],
     "qobuz_dl/gui/js/features/queue/queueInternals.js": [
@@ -525,6 +609,18 @@
       [
         "def flac_fix_md5s(flac_file_path: str) -> bool:",
         "def flac_verifier_binary():\n    \"\"\"Frozen builds use only their packaged verifier, never a PATH replacement.\"\"\"\n    if getattr(sys, \"frozen\", False):\n        candidate = Path(sys._MEIPASS) / \"qobuz_dl\" / \"_tools\" / \"flac\"\n        return str(candidate) if candidate.is_file() and os.access(candidate, os.X_OK) else None\n    candidate = Path(__file__).resolve().parent / \"_tools\" / \"flac\"\n    if candidate.is_file() and os.access(candidate, os.X_OK):\n        return str(candidate)\n    return shutil.which(\"flac\")\n\n\ndef verify_flac_integrity(path):\n    \"\"\"Read-only reference decoder check. Never synthesize a missing MD5.\"\"\"\n    binary = flac_verifier_binary()\n    if not binary:\n        raise OSError(\"FLAC integrity verifier unavailable\")\n    path = str(Path(path).resolve(strict=True))\n    audio = FLAC(path)\n    try:\n        result = subprocess.run(\n            [binary, \"--test\", \"--silent\", \"--\", path],\n            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,\n            stderr=subprocess.PIPE, timeout=300, check=False,\n        )\n    except (OSError, subprocess.TimeoutExpired) as exc:\n        raise OSError(\"FLAC integrity verification could not complete\") from exc\n    if result.returncode:\n        raise ValueError(\"FLAC integrity verification failed (stream or audio MD5)\")\n    if not audio.info.md5_signature:\n        logger.warning(\"FLAC stream verified; stored audio MD5 absent\")\n        return \"stream-only\"\n    logger.info(\"FLAC integrity verified (stream and stored audio MD5)\")\n    return \"md5-and-stream\"\n\n\ndef flac_fix_md5s(flac_file_path: str) -> bool:"
+      ],
+      [
+        "def verify_flac_integrity(path):",
+        "class FLACIntegrityError(ValueError):\n    \"\"\"Reference decoder detected invalid FLAC data or mismatching audio MD5.\"\"\"\n\n\ndef verify_flac_integrity(path):"
+      ],
+      [
+        "    audio = FLAC(path)\n    try:\n        result = subprocess.run(",
+        "    try:\n        audio = FLAC(path)\n    except OSError:\n        raise\n    except Exception as exc:\n        raise FLACIntegrityError(\"FLAC header is invalid\") from exc\n    try:\n        result = subprocess.run("
+      ],
+      [
+        "        raise ValueError(\"FLAC integrity verification failed (stream or audio MD5)\")",
+        "        raise FLACIntegrityError(\"FLAC integrity verification failed (stream or audio MD5)\")"
       ]
     ],
     "qobuz_dl/services/qobuz_session.py": [
