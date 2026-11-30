@@ -293,13 +293,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR11VersionTests(unittest.TestCase):
+class CustomR12VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.11")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R11")
+        self.assertEqual(__version__, "1.4.1+custom.12")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R12")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -378,3 +378,84 @@ class CustomR11IntegrityTests(unittest.TestCase):
         from qobuz_dl.routes.download_routes import _download_overrides
         self.assertIs(_download_overrides({})["verify_flac_integrity"], True)
         self.assertIs(_download_overrides({"verify_flac_integrity":False})["verify_flac_integrity"], False)
+
+
+class CustomR12HistoryIntegrityTests(unittest.TestCase):
+    def test_failed_attempt_does_not_change_previous_file_status(self):
+        from unittest.mock import patch
+        from qobuz_dl import db
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root, "track.flac")
+            with patch.object(db, "get_qobuz_db_path", return_value=str(Path(root, "local.sqlite"))):
+                db.record_flac_integrity(p, "md5-and-stream", track_id="123", title="Track", attempt=True)
+                db.record_flac_integrity(p, "md5-mismatch", attempt=True, previous_kept=True, detail="Invalid replacement")
+                row = db.list_flac_integrity()[0]
+                self.assertEqual(row["file_status"], "md5-and-stream")
+                self.assertEqual(row["attempt_status"], "md5-mismatch")
+                self.assertEqual(row["previous_kept"], 1)
+                db.record_flac_integrity(p, "stream-only")
+                row = db.list_flac_integrity()[0]
+                self.assertEqual(row["file_status"], "stream-only")
+                self.assertEqual(row["attempt_status"], "md5-mismatch")
+                db.record_flac_integrity(p, "md5-and-stream", attempt=True)
+                self.assertEqual(db.get_flac_integrity_attempt(p), "md5-and-stream")
+
+    def test_history_target_must_be_existing_original_flac_and_allowed(self):
+        from qobuz_dl.db import select_history_redownload
+        with tempfile.TemporaryDirectory() as root:
+            p = Path(root, "a.flac").resolve()
+            p.write_bytes(b"fixture")
+            row = {"audio_path":str(p),"slot_track_id":"123","download_status":"downloaded"}
+            self.assertEqual(select_history_redownload(str(p), [row], lambda p: True), (str(p), "123"))
+            for rows in ([], [row,row], [dict(row,slot_track_id="x")],
+                         [dict(row,attach_search_eligible=True)], [dict(row,substitute_lyric_title="Other")]):
+                with self.assertRaises(ValueError):
+                    select_history_redownload(str(p), rows, lambda p: True)
+            with self.assertRaises(ValueError):
+                select_history_redownload(str(p), [row], lambda p: False)
+            link = Path(root, "link.flac")
+            link.symlink_to(p)
+            with self.assertRaises(ValueError):
+                select_history_redownload(str(link), [row], lambda p: True)
+
+    def test_exact_redownload_preserves_path_and_original_on_bad_md5(self):
+        from unittest.mock import patch, MagicMock
+        from qobuz_dl import db
+        from qobuz_dl.downloader import Download
+        fixture = CustomR11IntegrityTests()
+        with tempfile.TemporaryDirectory() as root:
+            path = fixture.make_flac(root)
+            valid = path.read_bytes()
+            target = Path(root, "Original name from playlist.flac").resolve()
+            target.write_bytes(valid)
+            original = target.read_bytes()
+            broken = bytearray(valid)
+            broken[26] ^= 1
+            supplied = [bytes(broken), valid]
+            def fake_download(_getter, filename, _desc, **kwargs):
+                Path(filename).write_bytes(supplied.pop(0))
+            track = {"id":123, "title":"New name", "track_number":1, "performer":{"name":"Artist"},
+                     "duration":1,"album":{"id":999,"title":"Album","artist":{"name":"Artist"}}}
+            d = Download(MagicMock(), "123", root, 6, track_format="{artist} - {tracktitle}",
+                         redownload=True, exact_redownload_path=str(target),
+                         tag_options={"verify_flac_integrity":True})
+            with patch.object(db, "get_qobuz_db_path", return_value=str(Path(root, "local.sqlite"))), \
+                 patch("qobuz_dl.downloader._download_track_with_fallback", side_effect=fake_download), \
+                 patch("qobuz_dl.downloader._emit_track_marker") as marker:
+                d._download_and_tag(root, 1, {"url":"https://example.invalid/audio"}, track, track, True, False)
+                self.assertEqual(target.read_bytes(), original)
+                self.assertEqual(db.get_flac_integrity_attempt(target), "md5-mismatch")
+                d._download_and_tag(root, 1, {"url":"https://example.invalid/audio"}, track, track, True, False)
+                self.assertEqual(db.get_flac_integrity_attempt(target), "md5-and-stream")
+                self.assertFalse(Path(root, "Artist - New name.flac").exists())
+                self.assertEqual(marker.call_args.kwargs["local_path"], str(target))
+
+    def test_md5_specific_error(self):
+        from qobuz_dl.utils import verify_flac_integrity, FLACMD5Mismatch
+        with tempfile.TemporaryDirectory() as root:
+            p = CustomR11IntegrityTests().make_flac(root)
+            broken = bytearray(p.read_bytes())
+            broken[26] ^= 1
+            p.write_bytes(broken)
+            with self.assertRaises(FLACMD5Mismatch):
+                verify_flac_integrity(p)

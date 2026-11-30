@@ -4,7 +4,7 @@ const vm = require("node:vm");
 const read = p => fs.readFileSync("upstream/qobuz_dl/gui/" + p, "utf8");
 const html = read("index.html");
 assert.match(html, /id="dl-clear-links"[^>]*>Clear Links<\/button>/);
-assert.match(html, /<title>Qobuz-DL \| v1\.4\.1 \| Build R11<\/title>/);
+assert.match(html, /<title>Qobuz-DL \| v1\.4\.1 \| Build R12<\/title>/);
 const events = {}, elements = {}, persisted = [], cards = [];
 let allowed = false, prompts = 0, removed = 0, timer;
 function cls() {

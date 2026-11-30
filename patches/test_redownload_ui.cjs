@@ -32,6 +32,13 @@ async function main() {
   elements["dl-btn"].dataset.state="idle";
   await flow.startFromCurrentQueue();
   assert.equal(calls[3].redownload_confirmed,false);
+  await flow.runStart(true, "/library/Playlist/Original.flac", "123");
+  assert.equal(calls[4].history_redownload_path, "/library/Playlist/Original.flac");
+  assert.equal(calls[4].urls, "https://play.qobuz.com/track/123");
+  assert.equal(calls[4].redownload_confirmed,true);
+  allow=false;
+  await flow.runStart(true, "/library/Playlist/Original.flac", "123");
+  assert.equal(calls.length,5);
   console.log("Redownload UI regression: passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

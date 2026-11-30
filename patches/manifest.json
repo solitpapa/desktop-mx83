@@ -185,6 +185,14 @@
       [
         "            dirn = (os.path.dirname(self.exact_redownload_path) if self.exact_redownload_path\n                    else os.path.join(self.path, sanitized_title))",
         "            exact_path = getattr(self, \"exact_redownload_path\", \"\")\n            dirn = os.path.dirname(exact_path) if exact_path else os.path.join(self.path, sanitized_title)"
+      ],
+      [
+        "from qobuz_dl.utils import get_album_artist, FLACIntegrityError",
+        "from qobuz_dl.utils import get_album_artist, FLACIntegrityError, FLACMD5Mismatch"
+      ],
+      [
+        "                if isinstance(e, FLACIntegrityError):\n                    integrity_error = \"integrity-failed\"",
+        "                if isinstance(e, FLACMD5Mismatch):\n                    integrity_error = \"md5-mismatch\"\n                elif isinstance(e, FLACIntegrityError):\n                    integrity_error = \"integrity-failed\""
       ]
     ],
     "qobuz_dl/routes/auth_routes.py": [
@@ -378,6 +386,14 @@
       [
         "def create_db(db_path):",
         "def _integrity_table(conn):\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS flac_integrity (\"\n        \"audio_path TEXT PRIMARY KEY, track_id TEXT NOT NULL DEFAULT '', \"\n        \"title TEXT NOT NULL DEFAULT '', file_status TEXT NOT NULL DEFAULT 'not-verified', \"\n        \"file_checked_at TEXT, attempt_status TEXT NOT NULL DEFAULT '', \"\n        \"attempt_checked_at TEXT, previous_kept INTEGER NOT NULL DEFAULT 0, \"\n        \"detail TEXT NOT NULL DEFAULT '')\"\n    )\n\n\ndef record_flac_integrity(path, status, *, track_id=\"\", title=\"\", attempt=False,\n                          previous_kept=False, detail=\"\"):\n    \"\"\"Keep the last actual file check separate from an unsuccessful replacement.\"\"\"\n    if status not in {\"md5-and-stream\", \"stream-only\", \"integrity-failed\",\n                      \"not-verified\", \"verification-error\", \"redownload-failed\"}:\n        raise ValueError(\"Invalid integrity status\")\n    p = str(Path(path).resolve())\n    try:\n        with sqlite3.connect(get_qobuz_db_path(), timeout=10) as conn:\n            _integrity_table(conn)\n            conn.execute(\n                \"INSERT INTO flac_integrity(audio_path,track_id,title) VALUES(?,?,?) \"\n                \"ON CONFLICT(audio_path) DO UPDATE SET \"\n                \"track_id=CASE WHEN excluded.track_id<>'' THEN excluded.track_id ELSE track_id END,\"\n                \"title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE title END\",\n                (p, str(track_id or \"\"), str(title or \"\")),\n            )\n            if attempt:\n                conn.execute(\n                    \"UPDATE flac_integrity SET attempt_status=?,attempt_checked_at=CURRENT_TIMESTAMP,\"\n                    \"previous_kept=?,detail=? WHERE audio_path=?\",\n                    (status, int(previous_kept), str(detail)[:500], p),\n                )\n            if not attempt or status in (\"md5-and-stream\", \"stream-only\", \"not-verified\"):\n                conn.execute(\n                    \"UPDATE flac_integrity SET file_status=?,file_checked_at=CURRENT_TIMESTAMP \"\n                    \"WHERE audio_path=?\", (status, p),\n                )\n    except sqlite3.Error:\n        logger.exception(\"Could not save local FLAC integrity result\")\n\n\ndef list_flac_integrity():\n    with sqlite3.connect(get_qobuz_db_path(), timeout=10) as conn:\n        conn.row_factory = sqlite3.Row\n        _integrity_table(conn)\n        return [dict(row) for row in conn.execute(\n            \"SELECT * FROM flac_integrity ORDER BY audio_path COLLATE NOCASE\"\n        )]\n\n\ndef select_history_redownload(path, rows, allowed):\n    \"\"\"Only an unambiguous original FLAC in the permitted library may be replaced.\"\"\"\n    p = Path(path).expanduser()\n    if not p.is_absolute() or p.is_symlink() or p.suffix.lower() != \".flac\":\n        raise ValueError(\"Select an existing original FLAC file\")\n    p = p.resolve(strict=True)\n    if not p.is_file() or not allowed(str(p)):\n        raise ValueError(\"File is outside the configured library\")\n    matches = [it for it in rows if it.get(\"audio_path\") == str(p)]\n    if len(matches) != 1:\n        raise ValueError(\"No unambiguous history entry for this file\")\n    row = matches[0]\n    sid = str(row.get(\"slot_track_id\") or \"\")\n    if (row.get(\"download_status\") != \"downloaded\" or\n            not re.fullmatch(r\"[0-9]{1,20}\", sid) or\n            row.get(\"attach_search_eligible\") or row.get(\"substitute_lyric_title\")):\n        raise ValueError(\"Original track identity unavailable or replacement track\")\n    return str(p), sid\n\n\ndef create_db(db_path):"
+      ],
+      [
+        "                      \"not-verified\", \"verification-error\", \"redownload-failed\"}:",
+        "                      \"not-verified\", \"verification-error\", \"redownload-failed\", \"md5-mismatch\",\n                      \"redownload-pending\"}:"
+      ],
+      [
+        "def select_history_redownload(path, rows, allowed):",
+        "def get_flac_integrity_attempt(path):\n    with sqlite3.connect(get_qobuz_db_path(), timeout=10) as conn:\n        _integrity_table(conn)\n        row = conn.execute(\"SELECT attempt_status FROM flac_integrity WHERE audio_path=?\",\n                           (str(Path(path).resolve()),)).fetchone()\n        return row[0] if row else \"\"\n\n\ndef select_history_redownload(path, rows, allowed):"
       ]
     ],
     "qobuz_dl/core.py": [
@@ -450,6 +466,22 @@
       [
         "        return jsonify(ok=True, scan=dict(scan), items=db.list_flac_integrity())",
         "        if request.args.get(\"progress\") == \"1\":\n            return jsonify(ok=True, scan=dict(scan))\n        return jsonify(ok=True, scan=dict(scan), items=db.list_flac_integrity())"
+      ],
+      [
+        "from qobuz_dl.utils import verify_flac_integrity, FLACIntegrityError, flac_verifier_binary",
+        "from qobuz_dl.utils import verify_flac_integrity, FLACIntegrityError, FLACMD5Mismatch, flac_verifier_binary"
+      ],
+      [
+        "                        except FLACIntegrityError:\n                            result = \"integrity-failed\"",
+        "                        except FLACMD5Mismatch:\n                            result = \"md5-mismatch\"\n                        except FLACIntegrityError:\n                            result = \"integrity-failed\""
+      ],
+      [
+        "                    ctx_start_url()\n                    try:\n                        tmp.handle_url(url)",
+        "                    ctx_start_url()\n                    if exact_path:\n                        db.record_flac_integrity(exact_path, \"redownload-pending\",\n                            track_id=sid, attempt=True, previous_kept=True)\n                    try:\n                        tmp.handle_url(url)"
+      ],
+      [
+        "                    had_error, url_err_detail = ctx_finish_url()",
+        "                    if exact_path and db.get_flac_integrity_attempt(exact_path) == \"redownload-pending\":\n                        db.record_flac_integrity(exact_path, \"redownload-failed\",\n                            track_id=sid, attempt=True, previous_kept=os.path.isfile(exact_path),\n                            detail=\"Replacement was not published\")\n                        ctx_mark_error()\n                    had_error, url_err_detail = ctx_finish_url()"
       ]
     ],
     "qobuz_dl/gui/js/features/download/downloadStartPause.js": [
@@ -648,6 +680,10 @@
       [
         "/* Completed card | retained visibly until the user removes it */",
         ".integrity-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; }\n#dl-integrity-summary { font-size:12px; opacity:.85; }\n.flac-integrity-chip { font-size:11px; white-space:nowrap; padding:3px 6px; border-radius:4px; background:rgba(127,127,127,.15); }\n.flac-integrity-chip[data-integrity=\"md5-and-stream\"] { color:#3dbb75; }\n.flac-integrity-chip[data-integrity=\"stream-only\"] { color:#c99638; }\n.flac-integrity-chip[data-integrity=\"integrity-failed\"], .flac-integrity-chip[data-integrity=\"verification-error\"], .flac-integrity-chip[data-integrity=\"redownload-failed\"] { color:#ee7777; }\n.history-redownload-track { font-size:18px; cursor:pointer; }\n/* Completed card | retained visibly until the user removes it */"
+      ],
+      [
+        ".flac-integrity-chip[data-integrity=\"integrity-failed\"], .flac-integrity-chip[data-integrity=\"verification-error\"],",
+        ".flac-integrity-chip[data-integrity=\"md5-mismatch\"], .flac-integrity-chip[data-integrity=\"integrity-failed\"], .flac-integrity-chip[data-integrity=\"verification-error\"],"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -670,6 +706,14 @@
       [
         "        raise ValueError(\"FLAC integrity verification failed (stream or audio MD5)\")",
         "        raise FLACIntegrityError(\"FLAC integrity verification failed (stream or audio MD5)\")"
+      ],
+      [
+        "def verify_flac_integrity(path):\n    \"\"\"Read-only reference decoder check. Never synthesize a missing MD5.\"\"\"",
+        "class FLACMD5Mismatch(FLACIntegrityError):\n    \"\"\"Reference decoder specifically reported a stored MD5 mismatch.\"\"\"\n\n\ndef verify_flac_integrity(path):\n    \"\"\"Read-only reference decoder check. Never synthesize a missing MD5.\"\"\""
+      ],
+      [
+        "    if result.returncode:\n        raise FLACIntegrityError(\"FLAC integrity verification failed (stream or audio MD5)\")",
+        "    if result.returncode:\n        if b\"md5 signature mismatch\" in (result.stderr or b\"\").lower():\n            raise FLACMD5Mismatch(\"FLAC integrity verification failed: MD5 mismatch\")\n        raise FLACIntegrityError(\"FLAC integrity verification failed: invalid stream\")"
       ]
     ],
     "qobuz_dl/services/qobuz_session.py": [
@@ -696,6 +740,22 @@
       [
         "    const _downloadInitReady = initDownload();\n    QG.features.search.init();",
         "    const _downloadInitReady = initDownload();\n    bindIntegrityToolbar();\n    Promise.resolve(_downloadInitReady).then(() => refreshIntegrity());\n    QG.features.search.init();"
+      ],
+      [
+        "    \"verification-error\": \"Verification Error\", \"redownload-failed\": \"Redownload Failed\",",
+        "    \"verification-error\": \"Verification Error\", \"redownload-failed\": \"Redownload Failed\",\n    \"md5-mismatch\": \"MD5 Mismatch\", \"redownload-pending\": \"Redownload Pending\","
+      ],
+      [
+        "        const failedAttempt = [\"integrity-failed\", \"verification-error\", \"redownload-failed\"].includes(attempt);",
+        "        const failedAttempt = [\"integrity-failed\", \"md5-mismatch\", \"verification-error\", \"redownload-failed\"].includes(attempt);"
+      ],
+      [
+        "      if ([\"integrity-failed\", \"verification-error\", \"redownload-failed\"].includes(row.attempt_status)) failedAttempts++;",
+        "      if ([\"integrity-failed\", \"md5-mismatch\", \"verification-error\", \"redownload-failed\"].includes(row.attempt_status)) failedAttempts++;"
+      ],
+      [
+        "      (counts[\"integrity-failed\"] || 0) + \" damaged · \" + (counts[\"verification-error\"] || 0) +",
+        "      ((counts[\"integrity-failed\"] || 0) + (counts[\"md5-mismatch\"] || 0)) + \" damaged · \" + (counts[\"verification-error\"] || 0) +"
       ]
     ]
   },

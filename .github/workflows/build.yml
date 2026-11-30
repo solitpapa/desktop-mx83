@@ -77,6 +77,8 @@ jobs:
           node patches/test_redownload_ui.cjs
           node patches/test_clear_links_ui.cjs
           node patches/test_clear_links_ui.cjs
+          node patches/test_integrity_ui.cjs
+          node patches/test_integrity_ui.cjs
       - name: Full regression suite pass 1
         working-directory: upstream
         run: python -m unittest discover -s tests -v
@@ -96,7 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           app=upstream/dist/Qobuz-DL-GUI.app
-          zip=output/Desktop-ARM64-R11.zip
+          zip=output/Desktop-ARM64-R12.zip
           ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
           unzip -tq "$zip"
           mkdir "$RUNNER_TEMP/unpacked"
@@ -112,13 +114,13 @@ jobs:
           cp .github/workflows/build.yml "$RUNNER_TEMP/corresponding-source/custom-build.yml"
           cp output/dependencies.txt output/requirements-lock.txt "$RUNNER_TEMP/corresponding-source/"
           cp -R audit "$RUNNER_TEMP/corresponding-source/custom-audit"
-          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R11.zip
-          unzip -tq output/Corresponding-Source-R11.zip
-          (cd output && shasum -a 256 Desktop-ARM64-R11.zip Corresponding-Source-R11.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R12.zip
+          unzip -tq output/Corresponding-Source-R12.zip
+          (cd output && shasum -a 256 Desktop-ARM64-R12.zip Corresponding-Source-R12.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
       - name: Upload validated output
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: desktop-arm64-r11
+          name: desktop-arm64-r12
           path: output/
           if-no-files-found: error
           retention-days: 7
