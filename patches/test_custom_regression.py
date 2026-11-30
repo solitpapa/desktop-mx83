@@ -293,13 +293,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR13VersionTests(unittest.TestCase):
+class CustomR14VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.13")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R13")
+        self.assertEqual(__version__, "1.4.1+custom.14")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R14")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -473,3 +473,33 @@ class CustomR13WindowTests(unittest.TestCase):
             self.assertEqual(read_window_size(root), (1450, 910))
             Path(root, "window_size.json").write_text("{invalid")
             self.assertEqual(read_window_size(root), (1200, 820))
+
+
+class CustomR14DurationTests(unittest.TestCase):
+    def test_duration_mismatch_without_md5_and_rounding(self):
+        from qobuz_dl.utils import verify_flac_integrity, FLACIntegrityError
+        with tempfile.TemporaryDirectory() as root:
+            p = CustomR11IntegrityTests().make_flac(root)
+            raw = bytearray(p.read_bytes())
+            raw[26:42] = b"\x00" * 16
+            p.write_bytes(raw)
+            original = p.read_bytes()
+            for duration in (None, 0, "unknown", 1, 2):
+                self.assertEqual(verify_flac_integrity(p, duration), "stream-only")
+            with self.assertRaisesRegex(FLACIntegrityError, "duration"):
+                verify_flac_integrity(p, 10)
+            self.assertEqual(p.read_bytes(), original)
+
+    def test_duration_failure_keeps_original(self):
+        from qobuz_dl.metadata import tag_flac
+        from qobuz_dl.utils import FLACIntegrityError
+        with tempfile.TemporaryDirectory() as root:
+            p = CustomR11IntegrityTests().make_flac(root)
+            target = Path(root, "original.flac")
+            target.write_bytes(p.read_bytes())
+            original = target.read_bytes()
+            track = {"title":"Synthetic", "duration":15, "performer":{"name":"Artist"}, "album":{"title":"Album","artist":{"name":"Artist"}}}
+            with self.assertRaisesRegex(FLACIntegrityError, "duration"):
+                tag_flac(str(p), root, str(target), track, track["album"],
+                         tag_options={"verify_flac_integrity":True})
+            self.assertEqual(target.read_bytes(), original)

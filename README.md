@@ -2,6 +2,10 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 14
+
+- Successful integrity statuses are hidden from history, errors remain visible and are included in the error filter. Library verification and CSV export are in Settings. Compare declared sample duration validated by the reference decoder against available track metadata, with 3-second tolerance; absent sample count or expected duration is not treated as failure. Verify before final rename even when optional MD5 repair is enabled. Build gates include local ClamAV scans of the extracted app and archives plus per-file SHA-256 inventory. Scanner findings or errors block publication. This does not guarantee a Chrome Safe Browsing verdict or Apple notarization.
+
 ## Custom revision 13
 
 - Save native window size locally and restore with display bounds. Keep a minimum history area and collapse integrity tools by default. Put per-track redownload next to reveal-in-folder. Distinguish stream verification without stored MD5; associate canonical paths with history aliases. Audio verification and download mechanisms unchanged.

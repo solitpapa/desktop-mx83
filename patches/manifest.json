@@ -34,7 +34,8 @@
     "qobuz_dl/utils.py": "d895352ae56715c88a5d5dfebb2793e33763d7e1",
     "qobuz_dl/services/qobuz_session.py": "9130bacfd2bd1ca2be6ca113ab9ff9dc1cfd9a7d",
     "qobuz_dl/config_defaults.py": "d7214620396170e5427d02ac9f392cd9f28bc236",
-    "qobuz_dl/gui/app.js": "69e925bd6524265b402abe7f9dd95427df65dde9"
+    "qobuz_dl/gui/app.js": "69e925bd6524265b402abe7f9dd95427df65dde9",
+    "qobuz_dl/gui/js/features/history/historyFilters.js": "17cef1db471b675fc1f9dca0855e116be559ab3b"
   },
   "edits": {
     "qobuz_dl/downloader.py": [
@@ -292,7 +293,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.13\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.14\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -323,7 +324,7 @@
       ],
       [
         "\"CFBundleVersion\": APP_VERSION,",
-        "\"CFBundleVersion\": \"1.4.113\","
+        "\"CFBundleVersion\": \"1.4.114\","
       ],
       [
         "    binaries=[],",
@@ -379,7 +380,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R13</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R14</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -396,6 +397,14 @@
       [
         "                    <div class=\"integrity-toolbar\">\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                        <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                        <span id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></span>\n                    </div>",
         "                    <details class=\"integrity-tools\">\n                        <summary>FLAC integrity <span id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></span></summary>\n                        <div class=\"integrity-toolbar\">\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                        </div>\n                    </details>"
+      ],
+      [
+        "                    <details class=\"integrity-tools\">\n                        <summary>FLAC integrity <span id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></span></summary>\n                        <div class=\"integrity-toolbar\">\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                            <button type=\"button\" class=\"btn-secondary btn-sm\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                        </div>\n                    </details>\n",
+        ""
+      ],
+      [
+        "                        <div class=\"settings-danger\">",
+        "                        <div class=\"settings-section integrity-settings\">\n                            <span class=\"settings-section-label\">FLAC Integrity</span>\n                            <button type=\"button\" class=\"btn-secondary btn-full\" id=\"dl-verify-existing\">Verify Existing Files</button>\n                            <button type=\"button\" class=\"btn-secondary btn-full\" id=\"dl-export-integrity\">Export Integrity Report</button>\n                            <p class=\"settings-hint\" id=\"dl-integrity-summary\" role=\"status\" aria-live=\"polite\"></p>\n                        </div>\n                        <div class=\"settings-danger\">"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -676,6 +685,14 @@
       [
         "    audio.save()\n    if options[\"verify_flac_integrity\"]:\n        verify_flac_integrity(filename)\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)",
         "    audio.save()\n    integrity_result = \"not-verified\"\n    if options[\"verify_flac_integrity\"]:\n        integrity_result = verify_flac_integrity(filename)\n    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)\n    return integrity_result"
+      ],
+      [
+        "        integrity_result = verify_flac_integrity(filename)",
+        "        integrity_result = verify_flac_integrity(filename, qobuz_item.get(\"duration\"))"
+      ],
+      [
+        "    os.rename(filename, final_name)\n    if options[\"fix_md5s\"]:\n        flac_fix_md5s(final_name)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(final_name)\n    return integrity_result",
+        "    if options[\"fix_md5s\"]:\n        flac_fix_md5s(filename)\n        if options[\"verify_flac_integrity\"]:\n            verify_flac_integrity(filename, qobuz_item.get(\"duration\"))\n    os.rename(filename, final_name)\n    return integrity_result"
       ]
     ],
     "qobuz_dl/gui/js/features/queue/queueInternals.js": [
@@ -728,6 +745,10 @@
       [
         ".flac-integrity-chip[data-integrity=\"stream-only\"] { color:#c99638; }",
         ".flac-integrity-chip[data-integrity=\"stream-only\"] { color:#3dbb75; }"
+      ],
+      [
+        ".integrity-tools { flex: 0 0 auto; border-bottom: 1px solid var(--border); min-width: 0; }\n.integrity-tools > summary { cursor:pointer; padding:5px 12px; font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }\n.integrity-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 12px 8px; }\n#dl-integrity-summary { font-size:11px; opacity:.85; margin-left:6px; }",
+        ".integrity-settings { display:flex; flex-direction:column; gap:6px; }\n#dl-integrity-summary { font-size:11px; opacity:.85; overflow-wrap:anywhere; }"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -758,6 +779,14 @@
       [
         "    if result.returncode:\n        raise FLACIntegrityError(\"FLAC integrity verification failed (stream or audio MD5)\")",
         "    if result.returncode:\n        if b\"md5 signature mismatch\" in (result.stderr or b\"\").lower():\n            raise FLACMD5Mismatch(\"FLAC integrity verification failed: MD5 mismatch\")\n        raise FLACIntegrityError(\"FLAC integrity verification failed: invalid stream\")"
+      ],
+      [
+        "def verify_flac_integrity(path):",
+        "def verify_flac_integrity(path, expected_duration=None):"
+      ],
+      [
+        "    if not audio.info.md5_signature:\n        logger.warning(\"FLAC stream verified; stored audio MD5 absent\")",
+        "    # The reference decoder has verified the declared sample count, when nonzero.\n    # Provider durations are often rounded; allow a small tolerance and skip absent values.\n    if (type(expected_duration) in (int, float) and 0 < expected_duration < 604800\n            and audio.info.total_samples > 0 and audio.info.sample_rate > 0):\n        actual = audio.info.total_samples / audio.info.sample_rate\n        if abs(actual - expected_duration) > 3.0:\n            raise FLACIntegrityError(\n                f\"FLAC integrity verification failed: duration {actual:.2f}s vs expected {expected_duration:.2f}s\"\n            )\n    if not audio.info.md5_signature:\n        logger.warning(\"FLAC stream verified; stored audio MD5 absent\")"
       ]
     ],
     "qobuz_dl/services/qobuz_session.py": [
@@ -820,6 +849,32 @@
       [
         "      \" not verified · \" + failedAttempts + \" failed download attempts\";",
         "      \" not verified · \" + failedAttempts + \" failed download attempts\";\n    if (summary) summary.title = summary.textContent;"
+      ],
+      [
+        "  let integrityRefreshSequence = 0;",
+        "  const integrityErrorStatuses = new Set([\"integrity-failed\", \"md5-mismatch\", \"verification-error\", \"redownload-failed\"]);\n  let integrityErrorPaths = new Set();\n  let integrityRefreshSequence = 0;"
+      ],
+      [
+        "    const byId = new Map();",
+        "    integrityErrorPaths = new Set();\n    for (const [path, row] of byPath) {\n      if (integrityErrorStatuses.has(row.file_status) || integrityErrorStatuses.has(row.attempt_status)) integrityErrorPaths.add(path);\n    }\n    const byId = new Map();"
+      ],
+      [
+        "      let chip = tags.querySelector(\".flac-integrity-chip\");\n      if (!row && !/\\.flac$/i.test(path)) { chip?.remove(); }\n      else {\n        if (!chip) { chip = document.createElement(\"span\"); chip.className = \"flac-integrity-chip\"; tags.appendChild(chip); }\n        const fileStatus = row?.file_status || \"not-verified\";\n        if (!row) unknown++;\n        const attempt = row?.attempt_status;\n        const failedAttempt = [\"integrity-failed\", \"md5-mismatch\", \"verification-error\", \"redownload-failed\"].includes(attempt);\n        chip.textContent = failedAttempt ? integrityLabels[attempt] + (row.previous_kept ? \" · Original kept\" : \"\") : (integrityLabels[fileStatus] || \"Not Verified\");\n        chip.dataset.integrity = failedAttempt ? attempt : fileStatus;\n        chip.title = \"Last file check: \" + (integrityLabels[fileStatus] || \"Not Verified\") +\n          (fileStatus === \"stream-only\" ? \" (FLAC frames checked; no stored audio MD5)\" : \"\") +\n          (row?.file_checked_at ? \" · \" + row.file_checked_at + \" UTC\" : \"\") +\n          (failedAttempt ? \"\\nLast download attempt: \" + (row.detail || integrityLabels[attempt]) : \"\");\n      }\n",
+        "      let chip = tags.querySelector(\".flac-integrity-chip\");\n      const fileStatus = row?.file_status || \"not-verified\";\n      if (!row && /\\.flac$/i.test(path)) unknown++;\n      const attempt = row?.attempt_status;\n      const failedAttempt = integrityErrorStatuses.has(attempt);\n      const failedFile = integrityErrorStatuses.has(fileStatus);\n      if (!failedAttempt && !failedFile) {\n        chip?.remove();\n      } else {\n        if (!chip) { chip = document.createElement(\"span\"); chip.className = \"flac-integrity-chip\"; tags.appendChild(chip); }\n        const issue = failedAttempt ? attempt : fileStatus;\n        chip.textContent = integrityLabels[issue] + (failedAttempt && row.previous_kept ? \" · Original kept\" : \"\");\n        chip.dataset.integrity = issue;\n        chip.title = \"Last file check: \" + (integrityLabels[fileStatus] || \"Not Verified\") +\n          (row?.file_checked_at ? \" · \" + row.file_checked_at + \" UTC\" : \"\") +\n          (failedAttempt ? \"\\nLast download attempt: \" + (row.detail || integrityLabels[attempt]) : \"\");\n      }\n"
+      ],
+      [
+        "    if (summary) summary.title = summary.textContent;",
+        "    if (summary) summary.title = summary.textContent;\n    if (typeof _tsApplyHistoryFilter === \"function\") _tsApplyHistoryFilter();"
+      ],
+      [
+        "        getDbItemByKey: _getHistoryDbMap,\n        getOrderAll: () => _tsOrderAll,",
+        "        getDbItemByKey: _getHistoryDbMap,\n        hasIntegrityError: (row, card) => integrityErrorPaths.has(String(row?.audio_path || \"\")) ||\n          integrityErrorPaths.has(String(card?.dataset.audioPath || \"\")) ||\n          Boolean(card?.querySelector(\".flac-integrity-chip\")),\n        getOrderAll: () => _tsOrderAll,"
+      ]
+    ],
+    "qobuz_dl/gui/js/features/history/historyFilters.js": [
+      [
+        "      const card = key ? cardForHistoryKey(cardMap, key) : null;\n      const dlGlobally =",
+        "      const card = key ? cardForHistoryKey(cardMap, key) : null;\n      if (deps.hasIntegrityError?.(row, card)) return true;\n      const dlGlobally ="
       ]
     ]
   },
