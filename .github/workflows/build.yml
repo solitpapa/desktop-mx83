@@ -56,6 +56,21 @@ jobs:
           python -m pip check
           python -m pip freeze --all > output/dependencies.txt
           python -m pip_audit --strict
+      - name: Build pinned native FLAC verifier
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/flac-1.5.0.tar.xz"
+          curl --proto '=https' --fail --location --retry 2 -o "$archive" https://github.com/xiph/flac/releases/download/1.5.0/flac-1.5.0.tar.xz
+          printf '%s  %s\n' f2c1c76592a82ffff8413ba3c4a1299b6c7ab06c734dee03fd88630485c2b920 "$archive" | shasum -a 256 -c -
+          tar -xf "$archive" -C "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP/flac-1.5.0" && ./configure --disable-shared --enable-static --disable-ogg --disable-cpplibs --disable-examples --disable-doxygen-docs && make -C src -j 4)
+          mkdir -p upstream/qobuz_dl/_tools upstream/vendor
+          cp "$RUNNER_TEMP/flac-1.5.0/src/flac/flac" upstream/qobuz_dl/_tools/flac
+          cp "$archive" upstream/vendor/
+          test "$(lipo -archs upstream/qobuz_dl/_tools/flac)" = arm64
+          otool -L upstream/qobuz_dl/_tools/flac
+          if otool -L upstream/qobuz_dl/_tools/flac | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/)'; then exit 1; fi
+          upstream/qobuz_dl/_tools/flac --version
       - name: Redownload UI tests twice
         run: |
           node patches/test_redownload_ui.cjs
@@ -81,7 +96,7 @@ jobs:
         run: |
           set -euo pipefail
           app=upstream/dist/Qobuz-DL-GUI.app
-          zip=output/Desktop-ARM64-R10.zip
+          zip=output/Desktop-ARM64-R11.zip
           ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
           unzip -tq "$zip"
           mkdir "$RUNNER_TEMP/unpacked"
@@ -92,18 +107,18 @@ jobs:
           codesign --verify --deep --strict "$extracted"
           diff -qr "$app" "$extracted"
           mkdir -p "$RUNNER_TEMP/corresponding-source"
-          rsync -a --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ --exclude='*.pyc' upstream/ "$RUNNER_TEMP/corresponding-source/"
+          rsync -a --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ --exclude='*.pyc' --exclude='qobuz_dl/_tools/flac' upstream/ "$RUNNER_TEMP/corresponding-source/"
           cp -R patches "$RUNNER_TEMP/corresponding-source/custom-patches"
           cp .github/workflows/build.yml "$RUNNER_TEMP/corresponding-source/custom-build.yml"
           cp output/dependencies.txt output/requirements-lock.txt "$RUNNER_TEMP/corresponding-source/"
           cp -R audit "$RUNNER_TEMP/corresponding-source/custom-audit"
-          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R10.zip
-          unzip -tq output/Corresponding-Source-R10.zip
-          (cd output && shasum -a 256 Desktop-ARM64-R10.zip Corresponding-Source-R10.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+          ditto -c -k --keepParent "$RUNNER_TEMP/corresponding-source" output/Corresponding-Source-R11.zip
+          unzip -tq output/Corresponding-Source-R11.zip
+          (cd output && shasum -a 256 Desktop-ARM64-R11.zip Corresponding-Source-R11.zip dependencies.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
       - name: Upload validated output
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: desktop-arm64-r10
+          name: desktop-arm64-r11
           path: output/
           if-no-files-found: error
           retention-days: 7

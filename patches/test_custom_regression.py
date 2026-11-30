@@ -293,12 +293,88 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR10VersionTests(unittest.TestCase):
+class CustomR11VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.10")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R10")
+        self.assertEqual(__version__, "1.4.1+custom.11")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R11")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
+
+
+class CustomR11IntegrityTests(unittest.TestCase):
+    def make_flac(self, root):
+        import wave, struct, subprocess
+        from qobuz_dl.utils import flac_verifier_binary
+        binary = flac_verifier_binary()
+        self.assertIsNotNone(binary)
+        wav = Path(root, "fixture.wav")
+        path = Path(root, "fixture.flac")
+        with wave.open(str(wav), "wb") as w:
+            w.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
+            w.writeframes(b"".join(struct.pack("<hh", i % 2000, -(i % 2000)) for i in range(44100)))
+        subprocess.run([binary, "-s", "-o", str(path), str(wav)], check=True)
+        return path
+
+    def test_valid_is_read_only(self):
+        from qobuz_dl.utils import verify_flac_integrity
+        with tempfile.TemporaryDirectory() as root:
+            p = self.make_flac(root)
+            before = p.read_bytes()
+            stamp = p.stat().st_mtime_ns
+            self.assertEqual(verify_flac_integrity(p), "md5-and-stream")
+            self.assertEqual(p.read_bytes(), before)
+            self.assertEqual(p.stat().st_mtime_ns, stamp)
+
+    def test_missing_md5_distinguished(self):
+        from qobuz_dl.utils import verify_flac_integrity
+        with tempfile.TemporaryDirectory() as root:
+            p = self.make_flac(root)
+            raw = bytearray(p.read_bytes())
+            raw[26:42] = b"\x00" * 16
+            p.write_bytes(raw)
+            self.assertEqual(verify_flac_integrity(p), "stream-only")
+
+    def test_corrupt_md5_and_truncation(self):
+        from qobuz_dl.utils import verify_flac_integrity
+        with tempfile.TemporaryDirectory() as root:
+            p = self.make_flac(root)
+            raw = p.read_bytes()
+            broken = bytearray(raw)
+            broken[26] ^= 1
+            p.write_bytes(broken)
+            with self.assertRaises(ValueError):
+                verify_flac_integrity(p)
+            p.write_bytes(raw[:-100])
+            with self.assertRaises(ValueError):
+                verify_flac_integrity(p)
+
+    def test_invalid_replacement_does_not_overwrite(self):
+        from qobuz_dl.metadata import tag_flac
+        with tempfile.TemporaryDirectory() as root:
+            p = self.make_flac(root)
+            target = Path(root, "original.flac")
+            target.write_bytes(p.read_bytes())
+            original = target.read_bytes()
+            broken = bytearray(original)
+            broken[26] ^= 1
+            p.write_bytes(broken)
+            track = {"title":"Synthetic", "performer":{"name":"Artist"}, "album":{"title":"Album","artist":{"name":"Artist"}}}
+            with self.assertRaises(ValueError):
+                tag_flac(str(p), root, str(target), track, track["album"],
+                         tag_options={"verify_flac_integrity":True,"fix_md5s":True})
+            self.assertEqual(target.read_bytes(), original)
+
+    def test_missing_verifier_is_failure(self):
+        from unittest.mock import patch
+        from qobuz_dl.utils import verify_flac_integrity
+        with patch("qobuz_dl.utils.flac_verifier_binary", return_value=None):
+            with self.assertRaises(OSError):
+                verify_flac_integrity("unused.flac")
+
+    def test_gui_default_and_override(self):
+        from qobuz_dl.routes.download_routes import _download_overrides
+        self.assertIs(_download_overrides({})["verify_flac_integrity"], True)
+        self.assertIs(_download_overrides({"verify_flac_integrity":False})["verify_flac_integrity"], False)

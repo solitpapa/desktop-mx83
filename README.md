@@ -2,6 +2,10 @@
 
 This repository contains a small, auditable set of modifications and a build recipe for [Qobuz DL GUI](https://github.com/peykc/qobuz-dl-gui), at upstream commit `032c566ed61d2bb353a8d9bc7af24292f9dc0022` (1.4.1). Original authors' notices and GNU GPLv3 license are retained. The modified source is provided by this recipe and the corresponding-source build artifact. Use only for audio for which you have the appropriate rights. No login credentials or private runtime data belong here.
 
+## Custom revision 11
+
+- Default-on GUI Verify FLAC Integrity uses native Xiph FLAC 1.5.0 built from checksum-pinned source (included in corresponding source archive). Verifies frames and stored MD5 if present, reports missing MD5 separately, and rejects failed validation before publishing. Independent of Fix FLAC MD5. Does not check already-skipped files. No service access changes.
+
 ## Custom revision 10
 
 - Completed URL cards remain fully visible (remove obsolete fade-out animation). Existing queue, metadata and downloader logic are unchanged. CSS regression checks run twice.
