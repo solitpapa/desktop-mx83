@@ -87,3 +87,25 @@ def filename_track_artists(track, fallback=""):
             result.append(value)
             seen.add(_key(value))
     return ", ".join(result)
+
+
+def display_track_title(track):
+    """Combine catalog title and version without changing the source record."""
+    title = str(track.get("title") or track.get("name") or "").strip()
+    version = track.get("version")
+    if not title or not isinstance(version, str):
+        return title
+    version = version.strip()
+    if version.startswith("(") and version.endswith(")"):
+        version = version[1:-1].strip()
+    if not version:
+        return title
+
+    def key(value):
+        return " ".join(unicodedata.normalize("NFC", value).casefold().split())
+
+    base, suffix = key(title), key(version)
+    if base == suffix or base.endswith(("(" + suffix + ")", "[" + suffix + "]",
+                                        " - " + suffix, " – " + suffix, " — " + suffix)):
+        return title
+    return f"{title} ({version})"

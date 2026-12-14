@@ -293,13 +293,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR18VersionTests(unittest.TestCase):
+class CustomR19VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.18")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R18")
+        self.assertEqual(__version__, "1.4.1+custom.19")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R19")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -628,3 +628,43 @@ class CustomR18CollectionMetadataTests(unittest.TestCase):
         self.assertEqual(catalog_quality_fields({"maximum_bit_depth":16,"maximum_sampling_rate":44.1})["quality"],"LOSSLESS")
         self.assertEqual(catalog_quality_fields({"mime_type":"audio/mpeg"})["quality"],"MP3")
         self.assertIsNone(catalog_quality_fields({})["quality"])
+
+
+class CustomR19TitleTests(unittest.TestCase):
+    def test_title_variants(self):
+        from qobuz_dl.track_artists import display_track_title
+        for title, version, expected in [
+            ("Feeling (Hold On You)", "heylucas Remix", "Feeling (Hold On You) (heylucas Remix)"),
+            ("Home", "(Ross Quinn Remix)", "Home (Ross Quinn Remix)"),
+            ("Home (Ross Quinn Remix)", "ross quinn remix", "Home (Ross Quinn Remix)"),
+            ("Home", None, "Home"), ("Live Forever", "Live", "Live Forever (Live)"),
+            ("Home", "  ", "Home"), ("Home", 42, "Home"),
+        ]:
+            self.assertEqual(display_track_title(dict(title=title, version=version)), expected)
+
+    def test_search_album_collection(self):
+        from unittest.mock import Mock
+        from qobuz_dl.core import QobuzDL
+        from qobuz_dl.routes.search_routes import register_search_routes, _collection_page
+        original = "As Soon As I Get Home"
+        full = original + " (Ross Quinn Remix)"
+        query = full + " Rules"
+        song = dict(id=123, title=original, version="Ross Quinn Remix",
+                    performer={"name":"Rules"}, duration=301, track_number=2)
+        plain = dict(song, id=124, version=None, duration=239, track_number=4)
+        raw = {"tracks":{"items":[song, plain]}}
+        q = QobuzDL.__new__(QobuzDL)
+        q.client = Mock()
+        q.client.search_tracks.return_value = raw
+        q.client.get_album_meta.return_value = raw
+        app = Flask(__name__)
+        register_search_routes(app, get_qobuz=lambda: q)
+        album = app.test_client().get("/api/album_tracks?id=abc").get_json()
+        for rows in (q.search_by_type(query, "track"), album["results"]):
+            self.assertEqual([r["display_title"] for r in rows], [full, original])
+            self.assertEqual(rows[0]["display_subtitle"], "Rules")
+            self.assertEqual(rows[0]["duration_sec"], 301)
+            self.assertTrue(rows[0]["url"].endswith("/track/123"))
+        q.client.search_tracks.assert_called_once_with(query, 10, 0)
+        self.assertEqual(_collection_page(raw, "tracks", 0, 50)["items"][0]["title"], full)
+        self.assertEqual(song["title"], original)

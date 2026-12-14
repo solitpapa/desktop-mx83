@@ -301,7 +301,7 @@
     "qobuz_dl/version.py": [
       [
         "__version__ = \"1.4.1\"",
-        "__version__ = \"1.4.1+custom.18\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
+        "__version__ = \"1.4.1+custom.19\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL | v{_base_version} | Build R{_custom_build}\""
       ],
       [
         "GITHUB_RELEASE_REPO = os.environ.get(\n    \"QOBUZ_DL_UPDATE_REPO\",\n    \"peykc/qobuz-dl-gui\",\n).strip()",
@@ -388,7 +388,7 @@
       ],
       [
         "<title>Qobuz-DL</title>",
-        "<title>Qobuz-DL | v1.4.1 | Build R18</title>"
+        "<title>Qobuz-DL | v1.4.1 | Build R19</title>"
       ],
       [
         "                        <div class=\"view-mode-btns\">",
@@ -433,6 +433,10 @@
       [
         "/gui/app.js?v=101",
         "/gui/app.js?v=118"
+      ],
+      [
+        "/gui/style.css?v=18",
+        "/gui/style.css?v=19"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -521,6 +525,10 @@
       [
         "                if mode_dict[\"requires_extra\"] and duration_sec > 0:\n                    row[\"duration_sec\"] = duration_sec",
         "                if mode_dict[\"requires_extra\"]:\n                    row.update(catalog_quality_fields(i))\n                    if duration_sec > 0:\n                        row[\"duration_sec\"] = duration_sec"
+      ],
+      [
+        "                fmt = PartialFormatter()\n                text = fmt.format(mode_dict[\"format\"], **i)",
+        "                if item_type == \"track\":\n                    from qobuz_dl.track_artists import display_track_title\n                    i = dict(i, title=display_track_title(i))\n                fmt = PartialFormatter()\n                text = fmt.format(mode_dict[\"format\"], **i)"
       ]
     ],
     "qobuz_dl/routes/download_routes.py": [
@@ -885,6 +893,10 @@
       [
         "#collection-search { width:100%; min-width:0; box-sizing:border-box; }",
         "#collection-search { width:100%; min-width:0; box-sizing:border-box; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:var(--radius-sm); font:inherit; font-size:13px; padding:9px 12px; min-height:36px; appearance:none; -webkit-appearance:none; }\n#collection-search:focus { outline:2px solid var(--accent); outline-offset:-2px; }\n#sidebar-resizer { flex:0 0 7px; cursor:col-resize; touch-action:none; background:var(--border-light); z-index:3; }\n#sidebar-resizer:hover,#sidebar-resizer:focus-visible,#sidebar-resizer.dragging { background:var(--accent); outline:none; }\n#collection-items { display:grid; gap:8px; }\n.collection-result .collection-result-card { gap:8px; padding:9px; cursor:default; }\n.collection-result .result-card-art { width:52px; height:52px; }\n.collection-result .result-card-info, .collection-result:hover .result-card-info, .collection-result:focus-within .result-card-info { padding-right:0; }\n.collection-result .result-meta-text { color:var(--text-secondary); }\n.collection-result .collection-actions { flex:0 0 auto; display:flex; flex-wrap:nowrap; gap:3px; margin:0; }\n.collection-icon-btn { display:flex; align-items:center; justify-content:center; width:27px; height:29px; padding:0; flex-shrink:0; color:var(--accent); background:transparent; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; }\n.collection-icon-btn:hover,.collection-icon-btn:focus-visible { background:var(--accent); color:var(--on-accent); outline:none; }\n.badge-unknown { color:var(--text-secondary); padding:0 3px; }\n.sidebar-search .search-bar-card { padding:12px; }\n.sidebar-search #search-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; }\n.sidebar-search #search-query { grid-column:1; grid-row:1; width:100%; }\n.sidebar-search #search-btn { grid-column:2; grid-row:1; }\n.sidebar-search #search-row > .menu-select--search, .sidebar-search #search-row > .search-type-select { grid-row:2; grid-column:1 / -1; width:100%; min-width:0; }\n.sidebar-search #search-row.is-artist-browse > .menu-select--search { visibility:hidden; pointer-events:none; }"
+      ],
+      [
+        ".result-card-title {\n    font-weight: 600;\n    font-size: 13px;\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;",
+        ".result-card-title {\n    font-weight: 600;\n    font-size: 13px;\n    white-space: normal;\n    overflow-wrap: anywhere;"
       ]
     ],
     "qobuz_dl/utils.py": [
@@ -1165,6 +1177,18 @@
       [
         "    return {\"items\":out, \"next_offset\":offset + consumed, \"has_more\":more, \"total\":total}",
         "    result = {\"items\":out, \"next_offset\":offset + consumed, \"has_more\":more, \"total\":total}\n    if kind == \"tracks\" and type(raw.get(\"duration\")) is int and raw[\"duration\"] > 0:\n        result[\"playlist_duration_sec\"] = raw[\"duration\"]\n    return result"
+      ],
+      [
+        "from flask import jsonify, request",
+        "from flask import jsonify, request\nfrom qobuz_dl.track_artists import display_track_title"
+      ],
+      [
+        "title = (it.get(\"title\") or \"\").strip() or \"Unknown Track\"",
+        "title = display_track_title(it) or \"Unknown Track\""
+      ],
+      [
+        "            version = item.get(\"version\")\n            if isinstance(version, str) and version.strip() and version.strip().casefold() not in str(title).casefold():\n                title = str(title) + \" (\" + version.strip() + \")\"",
+        "            title = display_track_title(item) or title"
       ]
     ],
     "qobuz_dl/gui/js/core/trackIdentity.js": [
