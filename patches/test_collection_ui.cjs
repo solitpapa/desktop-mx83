@@ -14,7 +14,7 @@ class El {
  append(...nodes){this.children.push(...nodes);}
  replaceChildren(){this.children=[];}
 }
-const ids=["my-collection","collection-kind","collection-status","collection-items","collection-search","collection-more","collection-back","collection-refresh","status-dot","dl-btn"];
+const ids=["my-collection","collection-kind","collection-status","collection-items","collection-search","collection-more","collection-back","collection-refresh","playlist-tools","playlist-all","playlist-sort","playlist-direction","status-dot","dl-btn"];
 const elements=Object.fromEntries(ids.map(i=>[i,new El()]));
 elements["collection-kind"].value="playlists"; elements["status-dot"].flags.add("connected"); elements["dl-btn"].dataset.state="idle";
 const calls=[], queued=[], downloads=[];let allow=true;
@@ -52,7 +52,42 @@ async function main(){
  assert.match(meta.children.at(-1).textContent,/3:16.*2023/);
  assert.match(context.QG.features.search.catalogQualityTip({quality:null}),/unknown/i);
  const trackActions=elements["collection-items"].children[0].children[0].children[2].children;
- await trackActions[1].handlers.click();assert.equal(downloads[1][3],"https://play.qobuz.com/track/8");
+ await trackActions[1].handlers.click();assert.equal(downloads[1][3],"https://play.qobuz.com/track/8#playlist=Playlist%200");
+ await trackActions[0].handlers.click();
+ assert.equal(queued.at(-1), downloads[1][3]);
+ let count = 262;
+ context.api.getJson = async url => {
+   const params = new URL(url, "http://local").searchParams;
+   if (!params.has("playlist_id")) return {data:{ok:true,items:[{type:"playlist",id:"1",title:"Playlist 0"}]}};
+   const start = Number(params.get("offset"));
+   const end = Math.min(start + 50, count);
+   const items = Array.from({length:end-start}, (_,i) => ({
+     type:"track",id:String((start+i)%200+1),entry_id:String(start+i+1),
+     title:"Track "+(count-start-i),artist:"Artist",added_at:String(1700000000+start+i)
+   }));
+   return {data:{ok:true,items,total:count,next_offset:end,has_more:end<count}};
+ };
+ elements["collection-back"].handlers.click();
+ await tick();
+ elements["collection-items"].children[0].children[0].children[2].children[0].handlers.click();
+ await tick();
+ assert.equal(elements["collection-items"].children.length,50);
+ elements["playlist-all"].handlers.click();
+ await tick();
+ assert.equal(elements["collection-items"].children.length,262);
+ const sorting = elements["playlist-sort"];
+ sorting.value="title";
+ sorting.handlers.change();
+ const firstUrl = () => elements["collection-items"].children[0].dataset.queueUrl;
+ assert.match(firstUrl(),/track\/62#/);
+ elements["playlist-direction"].handlers.click();
+ assert.match(firstUrl(),/track\/1#/);
+ count++;
+ elements["collection-refresh"].handlers.click();
+ await tick();
+ assert.equal(elements["collection-items"].children.length,263);
+ assert.equal(sorting.value,"title");
+ assert.match(firstUrl(),/track\/1#/);
  elements["collection-back"].handlers.click();await tick();assert.equal(elements["collection-items"].children.length,1);
  elements["collection-search"].value="not present";elements["collection-search"].handlers.input();assert.equal(elements["collection-items"].children.length,0);
  assert.equal(context.collectionUrl({type:"track",id:"https://bad"}),"");

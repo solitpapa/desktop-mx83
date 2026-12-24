@@ -137,6 +137,25 @@ class CustomArtworkTests(unittest.TestCase):
 
 
 class CustomR5Tests(unittest.TestCase):
+    def test_gui_track_destinations(self):
+        from unittest.mock import Mock
+        from qobuz_dl.core import QobuzDL
+        with tempfile.TemporaryDirectory() as root:
+            client = QobuzDL.__new__(QobuzDL)
+            client.directory = root
+            client.download_from_id = Mock()
+            url = "https://play.qobuz.com/track/123"
+            client.handle_url(url + "#playlist=Sylwester%20MH")
+            client.download_from_id.assert_called_once_with(
+                "123", False, os.path.join(root, "Sylwester MH"), folder_format_override=".")
+            client.handle_url(url + "#root")
+            client.download_from_id.assert_called_with("123", False, root, folder_format_override=".")
+            client.handle_url(url)
+            client.download_from_id.assert_called_with("123", False)
+            os.symlink(root, os.path.join(root, "link"))
+            with self.assertRaises(ValueError):
+                client.handle_url(url + "#playlist=link")
+
     def test_playlist_formats(self):
         from qobuz_dl.core import playlist_folder_plan
         self.assertEqual(playlist_folder_plan("/library", "Chillout", "."), ("/library/Chillout", None))
@@ -293,13 +312,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR19VersionTests(unittest.TestCase):
+class CustomR20VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.19")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R19")
+        self.assertEqual(__version__, "1.4.1+custom.20")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R20")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -630,7 +649,7 @@ class CustomR18CollectionMetadataTests(unittest.TestCase):
         self.assertIsNone(catalog_quality_fields({})["quality"])
 
 
-class CustomR19TitleTests(unittest.TestCase):
+class CustomR20TitleTests(unittest.TestCase):
     def test_title_variants(self):
         from qobuz_dl.track_artists import display_track_title
         for title, version, expected in [
