@@ -142,6 +142,7 @@ class CustomR5Tests(unittest.TestCase):
         from qobuz_dl.core import QobuzDL
         with tempfile.TemporaryDirectory() as root:
             client = QobuzDL.__new__(QobuzDL)
+            client.client = Mock()
             client.directory = root
             client.download_from_id = Mock()
             url = "https://play.qobuz.com/track/123"
