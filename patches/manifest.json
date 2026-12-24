@@ -310,6 +310,10 @@
       [
         "\nimport os\n\n__version__ = \"1.4.1+custom.19\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL",
         "\nimport os\n\n__version__ = \"1.4.1+custom.20\"\n_base_version, _, _custom_build = __version__.partition(\"+custom.\")\nAPP_DISPLAY_TITLE = f\"Qobuz-DL"
+      ],
+      [
+        "1.4.1+custom.20",
+        "1.4.1+custom.21"
       ]
     ],
     "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
@@ -341,6 +345,26 @@
       [
         "    binaries=[],",
         "    binaries=[(os.path.join(spec_root, \"qobuz_dl\", \"_tools\", \"flac\"), \"qobuz_dl/_tools\")] if is_darwin else [],"
+      ],
+      [
+        "name=\"Qobuz-DL-GUI.app\"",
+        "name=\"Qobuz-DL-GUI-R21.app\""
+      ],
+      [
+        "com.github.peykc.qobuz-dl-gui",
+        "com.github.peykc.qobuz-dl-gui.custom.r21"
+      ],
+      [
+        "\"CFBundleName\": \"Qobuz-DL-GUI\"",
+        "\"CFBundleName\": \"Qobuz-DL-GUI-R21\""
+      ],
+      [
+        "\"CFBundleDisplayName\": \"Qobuz-DL\"",
+        "\"CFBundleDisplayName\": \"Qobuz-DL R21\""
+      ],
+      [
+        "\"1.4.116\"",
+        "\"1.4.121\""
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -449,6 +473,34 @@
       [
         "\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Qobuz-DL | v1.4.1 | Build R19</title>\n    <script>\n        (function () {\n            try {\n",
         "\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Qobuz-DL | v1.4.1 | Build R20</title>\n    <script>\n        (function () {\n            try {\n"
+      ],
+      [
+        "Build R20",
+        "Build R21"
+      ],
+      [
+        "<summary>My Collection</summary>",
+        "<summary>My Collection · R21</summary>"
+      ],
+      [
+        "    <link rel=\"stylesheet\" href=\"/gui/style.css?v=19\" />",
+        "    <link rel=\"stylesheet\" href=\"/gui/style.css?v=custom21\" />"
+      ],
+      [
+        "    <script src=\"/gui/js/features/download/downloadStartPause.js?v=1\"></script>",
+        "    <script src=\"/gui/js/features/download/downloadStartPause.js?v=custom21\"></script>"
+      ],
+      [
+        "    <script src=\"/gui/js/features/queue/queueInternals.js?v=1\"></script>",
+        "    <script src=\"/gui/js/features/queue/queueInternals.js?v=custom21\"></script>"
+      ],
+      [
+        "    <script src=\"/gui/js/features/search/searchController.js?v=18\"></script>",
+        "    <script src=\"/gui/js/features/search/searchController.js?v=custom21\"></script>"
+      ],
+      [
+        "    <script src=\"/gui/app.js?v=118\"></script>",
+        "    <script src=\"/gui/app.js?v=custom21\"></script>"
       ]
     ],
     "qobuz_dl/db.py": [

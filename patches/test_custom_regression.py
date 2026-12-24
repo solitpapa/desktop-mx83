@@ -313,13 +313,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR20VersionTests(unittest.TestCase):
+class CustomR21VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.20")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R20")
+        self.assertEqual(__version__, "1.4.1+custom.21")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R21")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -650,7 +650,7 @@ class CustomR18CollectionMetadataTests(unittest.TestCase):
         self.assertIsNone(catalog_quality_fields({})["quality"])
 
 
-class CustomR20TitleTests(unittest.TestCase):
+class CustomR21TitleTests(unittest.TestCase):
     def test_title_variants(self):
         from qobuz_dl.track_artists import display_track_title
         for title, version, expected in [
