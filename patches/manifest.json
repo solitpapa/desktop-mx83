@@ -314,6 +314,10 @@
       [
         "1.4.1+custom.20",
         "1.4.1+custom.21"
+      ],
+      [
+        "1.4.1+custom.21",
+        "1.4.1+custom.22"
       ]
     ],
     "qobuz_dl/gui/js/features/feedback/issueReportSubsystem.js": [
@@ -365,6 +369,26 @@
       [
         "\"1.4.116\"",
         "\"1.4.121\""
+      ],
+      [
+        "name=\"Qobuz-DL-GUI-R21.app\"",
+        "name=\"Qobuz-DL-GUI-R22.app\""
+      ],
+      [
+        "com.github.peykc.qobuz-dl-gui.custom.r21",
+        "com.github.peykc.qobuz-dl-gui.custom.r22"
+      ],
+      [
+        "\"CFBundleName\": \"Qobuz-DL-GUI-R21\"",
+        "\"CFBundleName\": \"Qobuz-DL-GUI-R22\""
+      ],
+      [
+        "\"CFBundleDisplayName\": \"Qobuz-DL R21\"",
+        "\"CFBundleDisplayName\": \"Qobuz-DL R22\""
+      ],
+      [
+        "\"1.4.121\"",
+        "\"1.4.122\""
       ]
     ],
     "qobuz_dl/app/path_security.py": [
@@ -501,6 +525,34 @@
       [
         "    <script src=\"/gui/app.js?v=118\"></script>",
         "    <script src=\"/gui/app.js?v=custom21\"></script>"
+      ],
+      [
+        "Build R21",
+        "Build R22"
+      ],
+      [
+        "<summary>My Collection · R21</summary>",
+        "<summary>My Collection · R22</summary>"
+      ],
+      [
+        "    <link rel=\"stylesheet\" href=\"/gui/style.css?v=custom21\" />",
+        "    <link rel=\"stylesheet\" href=\"/gui/style.css?v=custom22\" />"
+      ],
+      [
+        "    <script src=\"/gui/js/features/download/downloadStartPause.js?v=custom21\"></script>",
+        "    <script src=\"/gui/js/features/download/downloadStartPause.js?v=custom22\"></script>"
+      ],
+      [
+        "    <script src=\"/gui/js/features/queue/queueInternals.js?v=custom21\"></script>",
+        "    <script src=\"/gui/js/features/queue/queueInternals.js?v=custom22\"></script>"
+      ],
+      [
+        "    <script src=\"/gui/js/features/search/searchController.js?v=custom21\"></script>",
+        "    <script src=\"/gui/js/features/search/searchController.js?v=custom22\"></script>"
+      ],
+      [
+        "    <script src=\"/gui/app.js?v=custom21\"></script>",
+        "    <script src=\"/gui/app.js?v=custom22\"></script>"
       ]
     ],
     "qobuz_dl/db.py": [
@@ -1217,6 +1269,22 @@
       [
         "st = null, total = null, playlistDuration = null;\n    let loaded = false, generation = 0;\n    const connected = () => document.getElementById(\"status-dot\")?.classList.contains(\"connected\");\n    const busy = () => [\"downloading\",\"pausing\"].includes(document.getElementById(\"dl-btn\")?.dataset.state);\n    function button(label, fn) {\n",
         "st = null, total = null, playlistDuration = null;\n    let loaded = false, generation = 0;\n    const tools = document.getElementById(\"playlist-tools\");\n    const all = document.getElementById(\"playlist-all\");\n    const sort = document.getElementById(\"playlist-sort\");\n    const direction = document.getElementById(\"playlist-direction\");\n    let ascending = true;\n    const seen = new Set();\n    const pages = new Set();\n    const collator = new Intl.Collator(undefined, {numeric:true, sensitivity:\"base\"});\n    function dateValue(value) {\n      if (!value) return null;\n      if (/^\\d{10,13}$/.test(value)) return Number(value) * (value.length === 10 ? 1000 : 1);\n      return Date.parse(value) || null;\n    }\n    function ordered(items) {\n      if (!playlist || sort.value === \"original\") return items;\n      const key = item => {\n        if (sort.value === \"added\") return dateValue(item.added_at);\n        if (sort.value === \"release\") return dateValue(item.release_date || item.release_year);\n        return (item[sort.value] || \"\").trim();\n      };\n      return items.map(item => ({item, value:key(item)})).sort((a,b) => {\n        if (!a.value || !b.value) return Number(!a.value) - Number(!b.value);\n        const diff = typeof a.value === \"number\" ? a.value - b.value : collator.compare(a.value,b.value);\n        return ascending ? diff : -diff;\n      }).map(pair => pair.item);\n    }\n    const connected = () => document.getElementById(\"status-dot\")?.classList.contains(\"connected\");\n    const busy = () => [\"downloading\",\"pausing\"].includes(document.getElementById(\"dl-btn\")?.dataset.state);\n    function button(label, fn) {\n"
+      ],
+      [
+        "    function dateValue(value) {\n      if (!value) return null;\n      if (/^\\d{10,13}$/.test(value)) return Number(value) * (value.length === 10 ? 1000 : 1);\n      return Date.parse(value) || null;\n    }\n    function ordered(items) {\n      if (!playlist || sort.value === \"original\") return items;\n      const key = item => {\n        if (sort.value === \"added\") return dateValue(item.added_at);\n        if (sort.value === \"release\") return dateValue(item.release_date || item.release_year);\n        return (item[sort.value] || \"\").trim();\n      };\n      return items.map(item => ({item, value:key(item)})).sort((a,b) => {\n        if (!a.value || !b.value) return Number(!a.value) - Number(!b.value);\n        const diff = typeof a.value === \"number\" ? a.value - b.value : collator.compare(a.value,b.value);\n        return ascending ? diff : -diff;\n      }).map(pair => pair.item);\n    }",
+        "    function dateValue(value) {\n      const raw = String(value ?? \"\").trim();\n      if (/^\\d{10}(?:\\d{3})?$/.test(raw)) {\n        return Number(raw) * (raw.length === 10 ? 1000 : 1) || null;\n      }\n      if (!/^\\d{4}(?:-|$)/.test(raw)) return null;\n      const time = Date.parse(raw);\n      return Number.isFinite(time) ? time : null;\n    }\n    function ordered(items) {\n      if (!playlist || sort.value === \"original\") return items;\n      if (sort.value === \"added\") {\n        const byEntry = items.every(item => /^[1-9]\\d*$/.test(item.entry_id));\n        const keyed = items.map((item, index) => ({\n          item, index, time:dateValue(item.added_at)\n        }));\n        keyed.sort((a, b) => {\n          if ((a.time == null) !== (b.time == null)) return a.time == null ? 1 : -1;\n          let diff = a.time - b.time;\n          if (!diff && byEntry) diff = collator.compare(a.item.entry_id, b.item.entry_id);\n          if (!diff) diff = a.index - b.index;\n          return ascending ? diff : -diff;\n        });\n        return keyed.map(row => row.item);\n      }\n      const key = item => {\n        if (sort.value === \"release\") return dateValue(item.release_date || item.release_year);\n        return (item[sort.value] || \"\").trim();\n      };\n      return items.map(item => ({item, value:key(item)})).sort((a,b) => {\n        if (!a.value || !b.value) return Number(!a.value) - Number(!b.value);\n        const diff = typeof a.value === \"number\" ? a.value - b.value : collator.compare(a.value,b.value);\n        return ascending ? diff : -diff;\n      }).map(pair => pair.item);\n    }\n    function addedNotice(items) {\n      if (!playlist || sort.value !== \"added\" || !items.length) return \"\";\n      const missing = items.filter(item => dateValue(item.added_at) == null).length;\n      if (!missing) return \"\";\n      const basis = items.every(item => /^[1-9]\\d*$/.test(item.entry_id)) ? \"entry ID\" : \"playlist position\";\n      return \" · \" + missing + \" missing dates · estimated by \" + basis;\n    }\n"
+      ],
+      [
+        "(playlist && sort.value === \"added\" && !rows.some(it => dateValue(it.added_at)) ? \" · Date added unavailable\" : \"\")",
+        "addedNotice(matching)"
+      ],
+      [
+        "            actions.push(button(\"Download\", async () => {",
+        "          }\n          if (item.type === \"album\" || item.type === \"playlist\") {\n            actions.push(button(\"Download\", async () => {"
+      ],
+      [
+        "url, item.type === \"track\" ? 1 : item.tracks_count || 0",
+        "url, item.tracks_count || 0"
       ]
     ],
     "qobuz_dl/gui/js/features/history/historyFilters.js": [
@@ -1301,6 +1369,10 @@
       [
         "            row[\"cover\"] = cover\n        if year:\n            row[\"release_year\"] = year\n        if duration:\n            row[\"duration_sec\"] = duration\n        if item_type in (\"track\", \"album\"):\n",
         "            row[\"cover\"] = cover\n        if year:\n            row[\"release_year\"] = year\n            row[\"release_date\"] = release_date[:10]\n        if item_type == \"track\":\n            added = item.get(\"playlist_track_created_at\") or item.get(\"playlist_track_inserted_at\")\n            if isinstance(added, (int, str)) and not isinstance(added, bool):\n                row[\"added_at\"] = str(added)[:35]\n            entry = str(item.get(\"playlist_track_id\") or \"\")\n            if re.fullmatch(r\"[0-9]{1,20}\", entry):\n                row[\"entry_id\"] = entry\n        if duration:\n            row[\"duration_sec\"] = duration\n        if item_type in (\"track\", \"album\"):\n"
+      ],
+      [
+        "            added = item.get(\"playlist_track_created_at\") or item.get(\"playlist_track_inserted_at\")\n            if isinstance(added, (int, str)) and not isinstance(added, bool):\n                row[\"added_at\"] = str(added)[:35]\n            entry = str(item.get(\"playlist_track_id\") or \"\")",
+        "            membership = item.get(\"playlist_track\")\n            if not isinstance(membership, dict):\n                membership = {}\n            dates = (item.get(\"playlist_track_created_at\"), item.get(\"playlist_track_inserted_at\"),\n                     item.get(\"playlist_track_added_at\"), item.get(\"added_at\"),\n                     membership.get(\"created_at\"), membership.get(\"added_at\"))\n            for candidate in dates:\n                if isinstance(candidate, bool) or not isinstance(candidate, (int, float, str)):\n                    continue\n                stamp = str(int(candidate)) if isinstance(candidate, float) and candidate.is_integer() else str(candidate).strip()\n                if re.fullmatch(r\"[1-9]\\d{9}(?:\\d{3})?|\\d{4}-\\d{2}-\\d{2}(?:[T ].{1,25})?\", stamp):\n                    row[\"added_at\"] = stamp\n                    break\n            entry = str(item.get(\"playlist_track_id\") or membership.get(\"id\") or \"\")"
       ]
     ],
     "qobuz_dl/gui/js/core/trackIdentity.js": [

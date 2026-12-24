@@ -313,13 +313,13 @@ class CustomR8FullTitleTests(unittest.TestCase):
         self.assertEqual(self.write_title({"title":"Synthetic Song","version":"Extended Mix"},disable=True), "Existing title")
 
 
-class CustomR21VersionTests(unittest.TestCase):
+class CustomR22VersionTests(unittest.TestCase):
     def test_title_matches_version_and_build(self):
         from qobuz_dl.version import __version__, APP_DISPLAY_TITLE
         from qobuz_dl import version
         root = Path(version.__file__).parent
-        self.assertEqual(__version__, "1.4.1+custom.21")
-        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R21")
+        self.assertEqual(__version__, "1.4.1+custom.22")
+        self.assertEqual(APP_DISPLAY_TITLE, "Qobuz-DL | v1.4.1 | Build R22")
         self.assertIn(f"<title>{APP_DISPLAY_TITLE}</title>", (root / "gui" / "index.html").read_text())
         self.assertIn("webview.create_window(\n            APP_DISPLAY_TITLE,", (root / "gui_app.py").read_text())
 
@@ -546,6 +546,21 @@ class CustomR14DurationTests(unittest.TestCase):
 
 
 class CustomR15CollectionTests(unittest.TestCase):
+    def test_membership_dates(self):
+        from qobuz_dl.routes.search_routes import _collection_page
+        raw = {"tracks":{"items":[
+            {"id":1, "playlist_track":{"created_at":1700000000, "id":9}},
+            {"id":2, "playlist_track_added_at":"2026-01-01T10:00:00Z"},
+            {"id":3, "created_at":1700000000, "release_date_original":"2026-01-02"},
+            {"id":4, "playlist_track_created_at":0, "added_at":1700000000000},
+        ]}}
+        rows = _collection_page(raw, "tracks", 0, 50)["items"]
+        self.assertEqual(rows[0]["added_at"], "1700000000")
+        self.assertEqual(rows[0]["entry_id"], "9")
+        self.assertEqual(rows[1]["added_at"], "2026-01-01T10:00:00Z")
+        self.assertNotIn("added_at", rows[2])
+        self.assertEqual(rows[3]["added_at"], "1700000000000")
+
     def test_collection_metadata_only_and_paging(self):
         from qobuz_dl.routes.search_routes import _collection_page
         raw={"playlists":{"total":3,"items":[{"id":123,"name":"Mix","tracks_count":5000,"user_auth_token":"SECRET"},{"id":"https://evil.invalid","name":"Unsafe"}]}}
@@ -650,7 +665,7 @@ class CustomR18CollectionMetadataTests(unittest.TestCase):
         self.assertIsNone(catalog_quality_fields({})["quality"])
 
 
-class CustomR21TitleTests(unittest.TestCase):
+class CustomR22TitleTests(unittest.TestCase):
     def test_title_variants(self):
         from qobuz_dl.track_artists import display_track_title
         for title, version, expected in [

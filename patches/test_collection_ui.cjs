@@ -52,10 +52,14 @@ async function main(){
  assert.match(meta.children.at(-1).textContent,/3:16.*2023/);
  assert.match(context.QG.features.search.catalogQualityTip({quality:null}),/unknown/i);
  const trackActions=elements["collection-items"].children[0].children[0].children[2].children;
- await trackActions[1].handlers.click();assert.equal(downloads[1][3],"https://play.qobuz.com/track/8#playlist=Playlist%200");
+ assert.equal(trackActions.length,1);
+ assert.equal(trackActions[0]["aria-label"],"Add to Queue");
+ context.window.confirm = () => { throw Error("Unexpected confirmation"); };
  await trackActions[0].handlers.click();
- assert.equal(queued.at(-1), downloads[1][3]);
+ assert.equal(queued.at(-1), "https://play.qobuz.com/track/8#playlist=Playlist%200");
+ assert.equal(downloads.length,1);
  let count = 262;
+ let extra = index => ({added_at:String(1700000000+index)});
  context.api.getJson = async url => {
    const params = new URL(url, "http://local").searchParams;
    if (!params.has("playlist_id")) return {data:{ok:true,items:[{type:"playlist",id:"1",title:"Playlist 0"}]}};
@@ -63,7 +67,7 @@ async function main(){
    const end = Math.min(start + 50, count);
    const items = Array.from({length:end-start}, (_,i) => ({
      type:"track",id:String((start+i)%200+1),entry_id:String(start+i+1),
-     title:"Track "+(count-start-i),artist:"Artist",added_at:String(1700000000+start+i)
+     title:"Track "+(count-start-i),artist:"Artist",...extra(start+i)
    }));
    return {data:{ok:true,items,total:count,next_offset:end,has_more:end<count}};
  };
@@ -88,6 +92,29 @@ async function main(){
  assert.equal(elements["collection-items"].children.length,263);
  assert.equal(sorting.value,"title");
  assert.match(firstUrl(),/track\/1#/);
+ sorting.value="added";
+ sorting.handlers.change();
+ assert.match(firstUrl(),/track\/63#/);
+ elements["playlist-direction"].handlers.click();
+ assert.match(firstUrl(),/track\/1#/);
+ count=3;
+ async function checkOrder(metadata, expected) {
+   extra=metadata;
+   elements["collection-refresh"].handlers.click();
+   await tick();
+   const order = () => elements["collection-items"].children.map(row=>Number(row.dataset.queueUrl.match(/track\/(\d+)/)[1]));
+   assert.deepEqual(order(), expected);
+   elements["playlist-direction"].handlers.click();
+   assert.deepEqual(order(), expected.slice().reverse());
+   elements["playlist-direction"].handlers.click();
+ }
+ await checkOrder(i=>({added_at:["2025-01-03T00:00:00Z","1735689600","1735776000000"][i]}),[2,3,1]);
+ await checkOrder(i=>({entry_id:["102","7","45"][i]}),[2,3,1]);
+ assert.match(elements["collection-status"].textContent,/estimated by entry ID/);
+ await checkOrder(i=>({entry_id:null}),[1,2,3]);
+ assert.match(elements["collection-status"].textContent,/estimated by playlist position/);
+ await checkOrder(i=>({added_at:"1735689600"}),[1,2,3]);
+ console.log("R22 added dates, ties, missing dates, direction and queue-only action passed");
  elements["collection-back"].handlers.click();await tick();assert.equal(elements["collection-items"].children.length,1);
  elements["collection-search"].value="not present";elements["collection-search"].handlers.input();assert.equal(elements["collection-items"].children.length,0);
  assert.equal(context.collectionUrl({type:"track",id:"https://bad"}),"");

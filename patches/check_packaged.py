@@ -13,15 +13,15 @@ from PyInstaller.archive.readers import CArchiveReader
 
 app = Path(sys.argv[1]).resolve()
 info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-assert info["CFBundleIdentifier"] == "com.github.peykc.qobuz-dl-gui.custom.r21"
-assert info["CFBundleVersion"] == "1.4.121"
+assert info["CFBundleIdentifier"] == "com.github.peykc.qobuz-dl-gui.custom.r22"
+assert info["CFBundleVersion"] == "1.4.122"
 exe = app / "Contents/MacOS" / info["CFBundleExecutable"]
 archive = CArchiveReader(str(exe))
 pyz = archive.open_embedded_archive(next(k for k in archive.toc if k.endswith(".pyz")))
 version = pyz.extract("qobuz_dl.version")
 namespace = {}
 exec(version, namespace)
-assert namespace["APP_DISPLAY_TITLE"] == "Qobuz-DL | v1.4.1 | Build R21"
+assert namespace["APP_DISPLAY_TITLE"] == "Qobuz-DL | v1.4.1 | Build R22"
 print("Packaged version:", namespace["APP_DISPLAY_TITLE"], flush=True)
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
@@ -42,12 +42,12 @@ with tempfile.TemporaryDirectory() as work:
                 time.sleep(0.5)
         else:
             raise RuntimeError("The unpacked executable did not serve its UI")
-        for marker in ["Build R21", "My Collection · R21", "playlist-all", "playlist-sort", "playlist-direction"]:
+        for marker in ["Build R22", "My Collection · R22", "playlist-all", "playlist-sort", "playlist-direction"]:
             assert marker in html, marker
         (root / "index.html").write_text(html)
         for name in ["app.js", "style.css", "js/features/search/searchController.js",
                      "js/features/queue/queueInternals.js", "js/features/download/downloadStartPause.js"]:
-            url = "/gui/" + name + "?v=custom21"
+            url = "/gui/" + name + "?v=custom22"
             assert url in html, url
             with urlopen(base + url, timeout=5) as response:
                 data = response.read()
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as work:
             target.write_bytes(data)
         test = Path("patches/test_collection_ui.cjs").resolve()
         subprocess.run(["node", str(test)], cwd=work, check=True)
-        print("Unpacked app served R21 assets; 262 to 263 collection scenario passed")
+        print("Unpacked app served R22 assets; 262 to 263 collection scenario passed")
     finally:
         try:
             os.killpg(proc.pid, signal.SIGTERM)
