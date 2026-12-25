@@ -61,6 +61,8 @@ with tempfile.TemporaryDirectory() as work:
     finally:
         try:
             os.killpg(proc.pid, signal.SIGTERM)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
             pass
+        if proc.poll() is None:
+            proc.terminate()
         proc.wait(timeout=15)
